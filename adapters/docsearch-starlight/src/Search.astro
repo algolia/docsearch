@@ -67,11 +67,14 @@ const searchLabel = Astro.locals.t('search.label');
     }
   }
 
+  let sidePanelStyles: Promise<void> | undefined;
+
   function loadSidePanelStyles(): Promise<void> {
     const id = 'docsearch-sidepanel-styles';
-    if (document.getElementById(id)) return Promise.resolve();
+    // Share the pending load so a later mount waits for it and sees its failure.
+    if (sidePanelStyles && document.getElementById(id)) return sidePanelStyles;
 
-    return new Promise((resolve, reject) => {
+    sidePanelStyles = new Promise((resolve, reject) => {
       const link = document.createElement('link');
       link.id = id;
       link.rel = 'stylesheet';
@@ -88,6 +91,7 @@ const searchLabel = Astro.locals.t('search.label');
       );
       document.head.append(link);
     });
+    return sidePanelStyles;
   }
 
   async function createSidePanel(
