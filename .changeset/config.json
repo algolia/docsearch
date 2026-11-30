@@ -11,7 +11,8 @@
       "@docsearch/react",
       "@docsearch/sidepanel",
       "@docsearch/sidepanel-js",
-      "@docsearch/docusaurus-adapter"
+      "@docsearch/docusaurus-adapter",
+      "@docsearch/starlight-adapter"
     ]
   ],
   "linked": [],
@@ -22,7 +23,6 @@
     "@docsearch/website",
     "@docsearch/react-example",
     "@docsearch/js-example",
-    "@docsearch/starlight-adapter",
     "@docsearch/starlight-example"
   ]
 }
