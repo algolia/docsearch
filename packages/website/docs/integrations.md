@@ -13,7 +13,7 @@ If you use one of the following tools, follow its documentation to enable DocSea
 - [Docusaurus v2 and v3][3] - [DocSearch v5 adapter][23] / [Using Algolia DocSearch][4]
 - [VuePress][5] - [Algolia Search][6]
 - [VitePress][21] - [Search][22]
-- [Starlight][7] - [Algolia Search][8]
+- [Starlight][7] - [DocSearch v5 adapter][24] / [Algolia Search][8]
 - [LaRecipe][9] - [Algolia Search][10]
 - [Smooth DOC][13] - [DocSearch][14]
 - [Docsy][15] - [Configure Algolia DocSearch][16]
@@ -41,3 +41,4 @@ If you maintain a similar tool and want us to add it to the list, [open a pull r
 [21]: https://vitepress.dev/
 [22]: https://vitepress.dev/reference/default-theme-search#algolia-search
 [23]: /docs/packages/docusaurus-adapter/getting-started
+[24]: /docs/packages/starlight-adapter/getting-started
