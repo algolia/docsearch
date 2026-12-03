@@ -8,7 +8,7 @@ Add Algolia DocSearch v5 keyword search and Ask AI to your Astro Starlight site.
 npm install @docsearch/starlight-adapter
 ```
 
-Requires Astro `^7.2.10` and Starlight `^0.42.7`.
+Requires Astro `^7.2.10` and Starlight `0.42.7` or later.
 
 If you use `@astrojs/starlight-docsearch`, replace it with this adapter.
 

@@ -7,7 +7,7 @@ sidebar:
 
 ## Requirements
 
-The adapter requires Astro `^7.2.10`, Starlight `^0.42.7`, and an Algolia index containing your documentation. No Astro React integration is needed.
+The adapter requires Astro `^7.2.10`, Starlight `0.42.7` or later, and an Algolia index containing your documentation. No Astro React integration is needed.
 
 ## Installation
 
