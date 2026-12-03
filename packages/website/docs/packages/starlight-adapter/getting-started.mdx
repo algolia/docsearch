@@ -1,0 +1,136 @@
+---
+title: Starlight adapter
+description: Add DocSearch v5 keyword search and Ask AI to an Astro Starlight site.
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+Use `@docsearch/starlight-adapter` to replace the built-in Pagefind search in an Astro Starlight site with DocSearch keyword search and Ask AI.
+
+## Before you start
+
+Collect these values:
+
+- An Algolia application ID.
+- A Search API key with access to your DocSearch indices.
+- At least one DocSearch index name.
+- An Agent Studio agent ID if you want Ask AI or the Sidepanel. Follow [Get started with Agent Studio](/docs/agent-studio/getting-started) to create one.
+
+Use Astro 7.2.10 or later in the Astro 7 release line and Starlight 0.42.7 or later.
+
+## Install the adapter
+
+Install `@docsearch/starlight-adapter@^5`:
+
+<Tabs groupId="package-manager" aria-label="Package manager">
+  <TabItem value="npm" label="npm">
+
+```bash
+npm install @docsearch/starlight-adapter@^5
+```
+
+  </TabItem>
+  <TabItem value="yarn" label="Yarn">
+
+```bash
+yarn add @docsearch/starlight-adapter@^5
+```
+
+  </TabItem>
+  <TabItem value="pnpm" label="pnpm">
+
+```bash
+pnpm add @docsearch/starlight-adapter@^5
+```
+
+  </TabItem>
+  <TabItem value="bun" label="Bun">
+
+```bash
+bun add @docsearch/starlight-adapter@^5
+```
+
+  </TabItem>
+</Tabs>
+
+If your site already overrides Starlight's `Search` component, the adapter keeps your component and logs a warning. Remove the override to use DocSearch.
+
+## Configure keyword search
+
+Add the adapter to Starlight's `plugins`:
+
+```js title="astro.config.mjs"
+import starlight from '@astrojs/starlight';
+import docsearch from '@docsearch/starlight-adapter';
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  integrations: [
+    starlight({
+      title: 'My Docs',
+      plugins: [
+        docsearch({
+          appId: 'YOUR_APPLICATION_ID',
+          apiKey: 'YOUR_SEARCH_API_KEY',
+          indices: ['YOUR_INDEX_NAME'],
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+`indices` is required and must contain at least one index. Use an object to set search parameters for one index:
+
+```js title="astro.config.mjs"
+indices: [
+  {
+    name: 'docs',
+    searchParameters: {
+      facetFilters: ['language:en'],
+      hitsPerPage: 5,
+    },
+  },
+],
+```
+
+The adapter includes these options in your site's browser code. Use a search-only API key, never an admin key.
+
+Start Astro and open the search modal with the header button, `Ctrl/Cmd+K`, or `/`.
+
+## Add Ask AI
+
+Set `askAi` to your Agent Studio agent ID:
+
+```js title="astro.config.mjs"
+docsearch({
+  appId: 'YOUR_APPLICATION_ID',
+  apiKey: 'YOUR_SEARCH_API_KEY',
+  indices: ['YOUR_INDEX_NAME'],
+  askAi: 'YOUR_AGENT_ID',
+}),
+```
+
+The agent reuses the root `appId` and `apiKey`. Pass an object to set other credentials, indices, or suggested questions. See [Ask AI](./configuration-reference#ask-ai).
+
+## Add the Sidepanel
+
+Set `sidePanel` beside `askAi`. You must also configure `askAi`:
+
+```js title="astro.config.mjs"
+docsearch({
+  appId: 'YOUR_APPLICATION_ID',
+  apiKey: 'YOUR_SEARCH_API_KEY',
+  indices: ['YOUR_INDEX_NAME'],
+  askAi: 'YOUR_AGENT_ID',
+  sidePanel: true,
+}),
+```
+
+By default, a floating button in the bottom corner opens the Sidepanel. You can also press `Ctrl/Cmd+I`. Choosing Ask AI in the search modal opens the Sidepanel with your question. Pass an object instead of `true` to configure its placement, width, or text. See [Sidepanel options](./configuration-reference#sidepanel-options).
+
+## Next steps
+
+- Review every adapter option in the [configuration reference](./configuration-reference).
+- Review [Agent Studio](/docs/agent-studio/getting-started) to set up your agent.

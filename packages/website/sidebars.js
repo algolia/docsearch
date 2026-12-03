@@ -80,6 +80,14 @@ export default {
             'packages/docusaurus-adapter/migrating-from-v4',
           ],
         },
+        {
+          type: 'category',
+          label: '@docsearch/starlight-adapter',
+          items: [
+            'packages/starlight-adapter/getting-started',
+            'packages/starlight-adapter/configuration-reference',
+          ],
+        },
         'composable-api',
         'hybrid-mode',
       ],
