@@ -8,7 +8,7 @@ export function NoResultsIcon(): JSX.Element {
       height="64"
       viewBox="0 0 24 24"
       fill="none"
-      stroke="#5a5e9a"
+      stroke="currentColor"
       strokeWidth="1.5"
       strokeLinecap="round"
       strokeLinejoin="round"
