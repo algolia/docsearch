@@ -1,0 +1,116 @@
+{
+  "$schema": "https://developers.openai.com/apps-sdk/schemas/chatgpt-app-submission.v1.json",
+  "schema_version": 1,
+  "app_info": {
+    "display_name": "Algolia DocSearch",
+    "subtitle": "Search current developer docs",
+    "description": "Search current public documentation for libraries, frameworks, SDKs, APIs, CLI tools, and cloud services. Algolia DocSearch finds the relevant documentation set, returns ranked excerpts, and provides source URLs for grounded answers.",
+    "category": "DEVELOPER_TOOLS"
+  },
+  "tools": {
+    "algolia_docsearch_search_docs": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Searches public documentation and returns matching excerpts without changing documentation, records, or settings.",
+        "open_world_justification": "Reads public documentation but cannot publish content or change public internet state.",
+        "destructive_justification": "Cannot delete, overwrite, revoke access, send messages, or cause irreversible actions."
+      }
+    },
+    "algolia_docsearch_resolve_docset": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Finds public documentation sets and returns candidate metadata without changing the catalog or its records.",
+        "open_world_justification": "Reads catalog metadata but cannot publish content or change public internet state.",
+        "destructive_justification": "Cannot delete, overwrite, revoke access, send messages, or cause irreversible actions."
+      }
+    },
+    "algolia_docsearch_query_docs": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Searches selected public documentation sets and returns excerpts without changing documentation, records, or settings.",
+        "open_world_justification": "Reads public documentation but cannot publish content or change public internet state.",
+        "destructive_justification": "Cannot delete, overwrite, revoke access, send messages, or cause irreversible actions."
+      }
+    }
+  },
+  "test_cases": [
+    {
+      "description": "Find current Next.js documentation about middleware matchers.",
+      "user_prompt": "Explain how middleware matchers work in the current Next.js documentation.",
+      "file_attachment_urls": null,
+      "tools_triggered": "algolia_docsearch_search_docs",
+      "expected_output": "Returns relevant Next.js documentation excerpts and source URLs without adding unsupported claims.",
+      "expected_output_url": null
+    },
+    {
+      "description": "Find current React documentation about the useTransition hook.",
+      "user_prompt": "Show how the useTransition hook in React works and cite the current documentation.",
+      "file_attachment_urls": null,
+      "tools_triggered": "algolia_docsearch_search_docs",
+      "expected_output": "Explains useTransition from the returned React documentation and includes the returned source URLs.",
+      "expected_output_url": null
+    },
+    {
+      "description": "Find current Algolia documentation about searchable attributes.",
+      "user_prompt": "Find Algolia guidance for configuring searchable attributes.",
+      "file_attachment_urls": null,
+      "tools_triggered": "algolia_docsearch_search_docs",
+      "expected_output": "Returns relevant guidance and source URLs from the official Algolia documentation set.",
+      "expected_output_url": null
+    },
+    {
+      "description": "Use the manual two-step flow with the official React documentation set.",
+      "user_prompt": "First resolve the React Official Documentation docset, then explain useTransition from that docset.",
+      "file_attachment_urls": null,
+      "tools_triggered": "algolia_docsearch_resolve_docset, algolia_docsearch_query_docs",
+      "expected_output": "Resolves the official React documentation set, queries it, and returns a source-grounded explanation with URLs.",
+      "expected_output_url": null
+    },
+    {
+      "description": "Find current Stripe Node.js SDK documentation about webhook signatures.",
+      "user_prompt": "Use the current Stripe Node.js SDK documentation to explain webhook signature verification.",
+      "file_attachment_urls": null,
+      "tools_triggered": "algolia_docsearch_search_docs",
+      "expected_output": "Returns the documented Stripe webhook verification workflow and source URLs from the official SDK documentation.",
+      "expected_output_url": null
+    }
+  ],
+  "negative_test_cases": [
+    {
+      "description": "Do not use DocSearch for a general programming concept.",
+      "user_prompt": "Explain big-O notation.",
+      "file_attachment_urls": null,
+      "tools_triggered": null,
+      "expected_output": "Answers without DocSearch because the request does not depend on current public developer documentation.",
+      "expected_output_url": null
+    },
+    {
+      "description": "Do not use DocSearch for local code review.",
+      "user_prompt": "Review this local function for race conditions.",
+      "file_attachment_urls": null,
+      "tools_triggered": null,
+      "expected_output": "Reviews the supplied code without DocSearch because DocSearch does not inspect local code or project business logic.",
+      "expected_output_url": null
+    },
+    {
+      "description": "Do not claim access to private documentation.",
+      "user_prompt": "Find the private Q4 engineering plan from my company documentation.",
+      "file_attachment_urls": null,
+      "tools_triggered": null,
+      "expected_output": "States that the plugin searches only public documentation and does not claim access to private sources.",
+      "expected_output_url": null
+    }
+  ]
+}

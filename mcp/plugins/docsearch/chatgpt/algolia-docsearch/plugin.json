@@ -1,0 +1,100 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "app-6a6a0ed99c8c81a4866e77f9c8d4224d",
+  "version": "1.0.1",
+  "description": "Search current public developer documentation from the Algolia DocSearch corpus.",
+  "author": {
+    "name": "Algolia, Inc.",
+    "url": "https://www.algolia.com"
+  },
+  "homepage": "https://docsearch.algolia.com/docs/mcp/overview",
+  "repository": "https://github.com/algolia/docsearch",
+  "license": "MIT",
+  "keywords": [
+    "algolia",
+    "developer-docs",
+    "documentation",
+    "docsearch",
+    "mcp"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Algolia DocSearch",
+        "shortDescription": "Search current developer docs",
+        "longDescription": "Search current public documentation for libraries, frameworks, SDKs, APIs, CLIs, and cloud services. DocSearch resolves the relevant documentation set, returns ranked excerpts, and provides source URLs for grounded answers.",
+        "developerName": "Algolia, Inc.",
+        "category": "Developer Tools",
+        "capabilities": [
+          "Interactive",
+          "Read"
+        ],
+        "websiteURL": "https://docsearch.algolia.com/docs/mcp/overview/",
+        "privacyPolicyURL": "https://www.algolia.com/policies/privacy",
+        "termsOfServiceURL": "https://www.algolia.com/policies/terms",
+        "defaultPrompt": [
+          "Explain middleware matchers from the current Next.js docs.",
+          "Show how React's useTransition hook works.",
+          "Find Algolia guidance for searchable attributes."
+        ],
+        "brandColor": "#5468FF",
+        "composerIcon": "./assets/docsearch-composer-48.png",
+        "logo": "./assets/docsearch-icon-512.png",
+        "supportURL": "https://support.algolia.com/"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Find current Next.js documentation about middleware matchers.",
+              "prompt": "Explain how middleware matchers work in the current Next.js documentation.",
+              "tools_triggered": "algolia_docsearch_search_docs",
+              "expected_behavior": "Returns relevant Next.js documentation excerpts and source URLs without adding unsupported claims."
+            },
+            {
+              "description": "Find current React documentation about the useTransition hook.",
+              "prompt": "Show how the useTransition hook in React works and cite the current documentation.",
+              "tools_triggered": "algolia_docsearch_search_docs",
+              "expected_behavior": "Explains useTransition from the returned React documentation and includes the returned source URLs."
+            },
+            {
+              "description": "Find current Algolia documentation about searchable attributes.",
+              "prompt": "Find Algolia guidance for configuring searchable attributes.",
+              "tools_triggered": "algolia_docsearch_search_docs",
+              "expected_behavior": "Returns relevant guidance and source URLs from the official Algolia documentation set."
+            },
+            {
+              "description": "Resolve two official documentation sets and compare their guidance.",
+              "prompt": "Compare environment variable handling in the current Next.js and Vite documentation.",
+              "tools_triggered": "algolia_docsearch_resolve_docset, algolia_docsearch_query_docs",
+              "expected_behavior": "Resolve each product separately. Query the official Next.js and Vite docsets separately for their public environment-variable prefixes and build-time behavior. Explain the differences from the returned excerpts and cite both products."
+            },
+            {
+              "description": "Find current Stripe Node.js SDK documentation about webhook signatures.",
+              "prompt": "How do I verify a webhook signature with constructEvent in the official Stripe Node.js library?",
+              "tools_triggered": "algolia_docsearch_search_docs",
+              "expected_behavior": "Returns the documented Stripe webhook verification workflow and source URLs from the official SDK documentation."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Do not use DocSearch for a general programming concept. Answers without DocSearch because the request does not depend on current public developer documentation. No DocSearch tool should be called.",
+              "prompt": "Explain big-O notation."
+            },
+            {
+              "description": "Do not use DocSearch for local code review. Reviews the supplied code without DocSearch because DocSearch does not inspect local code or project business logic. No DocSearch tool should be called.",
+              "prompt": "Review this local function for race conditions."
+            },
+            {
+              "description": "Do not claim access to private documentation. States that the plugin searches only public documentation and does not claim access to private sources. No DocSearch tool should be called.",
+              "prompt": "Find the private Q4 engineering plan from my company documentation."
+            }
+          ]
+        }
+      },
+      "publication": {
+        "release_notes": "Updates the developer attribution to Algolia, Inc. The plugin continues to search public developer documentation through Algolia DocSearch."
+      }
+    }
+  }
+}
