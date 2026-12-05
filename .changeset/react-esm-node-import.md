@@ -2,4 +2,4 @@
 "@docsearch/react": patch
 ---
 
-Bundle `@algolia/autocomplete-core` into the ESM build so `@docsearch/react` can be imported in Node.js and Vite SSR again. Its `main` entry is a UMD file, which Node can't named-import from.
+Fix importing `@docsearch/react` in Node.js and Vite SSR, where `@algolia/autocomplete-core` loads through its UMD `main` entry and has no named `createAutocomplete` export.
