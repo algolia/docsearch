@@ -48,6 +48,7 @@
   "jsdelivr": "dist/umd/index.js",
   "scripts": {
     "build": "tsdown",
+    "test:esm": "node --input-type=module --eval \"import pkg from './package.json' with { type: 'json' }; for (const subpath of Object.keys(pkg.exports).filter((s) => !s.startsWith('./style'))) await import(pkg.name + subpath.slice(1));\"",
     "watch": "tsdown --watch"
   },
   "dependencies": {

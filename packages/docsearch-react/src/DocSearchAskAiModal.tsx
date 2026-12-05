@@ -1,4 +1,3 @@
-import { createAutocomplete } from '@algolia/autocomplete-core';
 import type { InitialAskAiMessage, OnAskAiToggle } from '@docsearch/core';
 import type { ChatRequestOptions } from 'ai';
 import React, { type JSX } from 'react';
@@ -53,6 +52,7 @@ import {
   buildAskAiActionSources,
   buildRecentConversationSources,
 } from './utils/createAskAiSources';
+import { createAutocomplete } from './utils/createAutocomplete';
 import {
   buildNoQuerySources,
   buildQuerySources,
