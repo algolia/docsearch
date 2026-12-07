@@ -30,10 +30,11 @@
   },
   "dependencies": {
     "@docsearch/js": "5.2.0",
-    "@docsearch/css": "5.2.0"
+    "@docsearch/css": "5.2.0",
+    "@docsearch/sidepanel-js": "5.2.0"
   },
   "peerDependencies": {
-    "@astrojs/starlight": "^0.42.7",
+    "@astrojs/starlight": ">=0.42.7",
     "astro": "^7.2.10"
   },
   "devDependencies": {
