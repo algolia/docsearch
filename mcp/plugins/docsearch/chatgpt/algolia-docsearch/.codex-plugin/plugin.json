@@ -1,9 +1,9 @@
 {
   "name": "algolia-docsearch",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Search current public developer documentation from the Algolia DocSearch corpus.",
   "author": {
-    "name": "Algolia",
+    "name": "Algolia, Inc.",
     "url": "https://www.algolia.com"
   },
   "homepage": "https://docsearch.algolia.com/docs/mcp/overview",
@@ -20,15 +20,15 @@
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "Algolia DocSearch",
-    "shortDescription": "Current public developer documentation from the DocSearch corpus",
+    "shortDescription": "Search current developer docs",
     "longDescription": "Search current public documentation for libraries, frameworks, SDKs, APIs, CLIs, and cloud services. DocSearch resolves the relevant documentation set, returns ranked excerpts, and provides source URLs for grounded answers.",
-    "developerName": "Algolia",
+    "developerName": "Algolia, Inc.",
     "category": "Developer Tools",
     "capabilities": [
       "Interactive",
       "Read"
     ],
-    "websiteURL": "https://docsearch.algolia.com/docs/mcp/overview",
+    "websiteURL": "https://docsearch.algolia.com/docs/mcp/overview/",
     "privacyPolicyURL": "https://www.algolia.com/policies/privacy",
     "termsOfServiceURL": "https://www.algolia.com/policies/terms",
     "defaultPrompt": [
@@ -37,8 +37,8 @@
       "Find Algolia guidance for searchable attributes."
     ],
     "brandColor": "#5468FF",
-    "composerIcon": "./assets/docsearch-monogram.svg",
-    "logo": "./assets/docsearch-monogram.svg",
-    "screenshots": []
+    "composerIcon": "./assets/docsearch-composer-48.png",
+    "logo": "./assets/docsearch-icon-512.png",
+    "supportURL": "https://support.algolia.com/"
   }
 }
