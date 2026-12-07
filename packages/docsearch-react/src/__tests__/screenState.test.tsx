@@ -152,6 +152,15 @@ describe('ScreenState', () => {
       document.querySelector('.DocSearch-Dropdown-Container')
     ).toBeInTheDocument();
   });
+
+  it('uses currentColor for the no-results icon stroke so it inherits --docsearch-icon-color', () => {
+    const props = createProps();
+    render(<ScreenState {...props} />);
+
+    const icon = document.querySelector('.DocSearch-Screen-Icon svg');
+    expect(icon).toBeInTheDocument();
+    expect(icon).toHaveAttribute('stroke', 'currentColor');
+  });
 });
 
 describe('AskAiScreenState', () => {
@@ -163,7 +172,9 @@ describe('AskAiScreenState', () => {
     });
     const view = render(<AskAiScreenState {...props} />);
 
-    expect(document.querySelector('.DocSearch-AskAiScreen')).toBeInTheDocument();
+    expect(
+      document.querySelector('.DocSearch-AskAiScreen')
+    ).toBeInTheDocument();
 
     view.rerender(
       <AskAiScreenState
@@ -195,6 +206,8 @@ describe('AskAiScreenState', () => {
     expect(
       screen.queryByText('How can I help you today?')
     ).not.toBeInTheDocument();
-    expect(document.querySelector('.DocSearch-AskAiScreen')).toBeInTheDocument();
+    expect(
+      document.querySelector('.DocSearch-AskAiScreen')
+    ).toBeInTheDocument();
   });
 });
