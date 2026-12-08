@@ -81,6 +81,7 @@ jobs:
           name: Build and Size
           command: |
             bun run build
+            bun run --filter @docsearch/react test:esm
             bun run --filter @docsearch/cli test:pack
       - run:
           name: Move dist folders to workspace

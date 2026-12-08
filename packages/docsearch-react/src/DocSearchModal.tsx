@@ -1,4 +1,3 @@
-import { createAutocomplete } from '@algolia/autocomplete-core';
 import React, { type JSX } from 'react';
 
 import type { FacetBarTranslations } from './components/FacetBar';
@@ -29,6 +28,7 @@ import {
   noop,
   scrollTo as scrollToUtils,
 } from './utils';
+import { createAutocomplete } from './utils/createAutocomplete';
 import {
   buildNoQuerySources,
   buildQuerySources,
