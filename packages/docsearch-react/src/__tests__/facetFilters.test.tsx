@@ -15,11 +15,11 @@ import type { DocSearchProps } from '../DocSearch';
 
 const QUERY = 'install';
 
-type SearchRequest = {
+interface SearchRequest {
   indexName: string;
   query: string;
   facetFilters?: unknown;
-};
+}
 
 type Search = ReturnType<typeof createSearch>;
 
