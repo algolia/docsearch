@@ -62,18 +62,20 @@ describe('Snippet', () => {
     expect(container.textContent).toBe('<X>');
   });
 
-  it('decodes numeric HTML entities in raw values without creating elements', () => {
+  it('decodes numeric and common named HTML entities in raw values without creating elements', () => {
     const { container } = render(
       <Snippet
         hit={createStoredHit({
-          lvl1: 'Let&#39;s use &#60;X&#62; and &#x3c;b&#x3e;',
+          lvl1: 'Let&#39;s use &#60;X&#62; &mdash; A&nbsp;B &copy; &#x3c;b&#x3e;',
         })}
         attribute="hierarchy.lvl1"
       />
     );
 
     expect(container.querySelector('b')).toBeNull();
-    expect(container.textContent).toBe("Let's use <X> and <b>");
+    expect(container.textContent).toBe(
+      "Let's use <X> \u2014 A\u00a0B \u00a9 <b>"
+    );
   });
 
   it('does not decode an escaped entity twice', () => {

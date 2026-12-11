@@ -47,10 +47,14 @@ renderer.image = ({ href, title, text }: Tokens.Image): string => {
 renderer.html = ({ text }: Tokens.HTML | Tokens.Tag): string =>
   escapeHtml(text);
 
-function resetEscapedTextTokens(token: Token): void {
+const EMPTY_WALK_RESULT: [] = [];
+
+function resetEscapedTextTokens(token: Token): [] {
   if (token.type === 'text' && 'escaped' in token) {
     token.escaped = false;
   }
+
+  return EMPTY_WALK_RESULT;
 }
 
 /** Parses markdown into HTML safe for `dangerouslySetInnerHTML`. */

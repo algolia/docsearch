@@ -21,6 +21,19 @@ describe('decodeHtmlEntities', () => {
     expect(decodeHtmlEntities('Search &amp; Discovery')).toBe(
       'Search & Discovery'
     );
+    expect(
+      decodeHtmlEntities(
+        'A&nbsp;B &copy; 2026 &mdash; &ldquo;docs&rdquo; &hellip; &rarr; &rArr; &AMP;'
+      )
+    ).toBe(
+      'A\u00a0B \u00a9 2026 \u2014 \u201cdocs\u201d \u2026 \u2192 \u21d2 &'
+    );
+  });
+
+  it('matches named entities case-sensitively and leaves unknown entities unchanged', () => {
+    expect(
+      decodeHtmlEntities('&unknown; &Copy; &constructor; &toString;')
+    ).toBe('&unknown; &Copy; &constructor; &toString;');
   });
 
   it('does not double-decode escaped entities', () => {
