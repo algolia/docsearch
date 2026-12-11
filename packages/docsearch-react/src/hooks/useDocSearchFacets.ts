@@ -61,6 +61,25 @@ function areSelectionsEqual(
   return left.every((value, index) => value === right[index]);
 }
 
+/**
+ * Reads the initial selections of the exposed facets from the configured
+ * `facetFilters`. Entries for other keys aren't selections: a selection
+ * replaces the configured entries for its key on every index, so they must stay
+ * filters of their own index.
+ */
+function deriveInitialSelections(
+  indexes: DocSearchIndex[],
+  facets: DocSearchFacet[]
+): FacetSelections {
+  const exposedKeys = new Set(facets.map((facet) => facet.key));
+
+  return Object.fromEntries(
+    Object.entries(deriveDefaultSelectedFacetsFromIndex(indexes)).filter(
+      ([key]) => exposedKeys.has(key)
+    )
+  );
+}
+
 export function useDocSearchFacets({
   facets,
   indexes,
@@ -78,7 +97,7 @@ export function useDocSearchFacets({
     searchClient,
   });
   const [facetSelections, setFacetSelections] = React.useState<FacetSelections>(
-    () => deriveDefaultSelectedFacetsFromIndex(indexes)
+    () => deriveInitialSelections(indexes, normalizedFacets)
   );
   const facetSelectionsRef = React.useRef(facetSelections);
 
