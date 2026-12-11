@@ -51,3 +51,56 @@ test.describe.skip('Ask AI', () => {
     expect(clipboardText.length).toBeGreaterThan(0);
   });
 });
+
+test.describe('Ask AI markdown', () => {
+  test('Escapes injected HTML after inline <pre> and <script> tags without executing scripts', async ({
+    docSearch,
+    sidepanel,
+    page,
+  }) => {
+    const payload =
+      'a <pre> <svg/onload="window.__docsearchMarkdownXss = true"> b\n\nc <script> <svg/onload="window.__docsearchMarkdownXss = true"> d';
+
+    await page.route('**/agents/*/completions?*', (route) =>
+      route.fulfill({
+        contentType: 'text/event-stream',
+        body: [
+          { type: 'text-start', id: 'answer' },
+          { type: 'text-delta', id: 'answer', delta: payload },
+          { type: 'text-end', id: 'answer' },
+          { type: 'finish' },
+        ]
+          .map((event) => `data: ${JSON.stringify(event)}\n\n`)
+          .join(''),
+      })
+    );
+
+    await docSearch.goto();
+    await sidepanel.waitForLoad();
+    await sidepanel.openSidepanel();
+
+    const prompt = sidepanel.sidepanel.locator('textarea');
+    await prompt.fill('Check markdown escaping');
+    await prompt.press('Enter');
+
+    const markdown = sidepanel.sidepanel
+      .locator('.DocSearch-Markdown-Content')
+      .last();
+    await expect(markdown).toBeVisible();
+    await expect(markdown).toContainText(
+      'a <pre> <svg/onload="window.__docsearchMarkdownXss = true"> b'
+    );
+    await expect(markdown).toContainText(
+      'c <script> <svg/onload="window.__docsearchMarkdownXss = true"> d'
+    );
+    await expect(markdown.locator('svg')).toHaveCount(0);
+    await expect(markdown.locator('script')).toHaveCount(0);
+    await expect(markdown.locator('pre')).toHaveCount(0);
+
+    const xssExecuted = await page.evaluate(
+      () =>
+        (window as unknown as Record<string, unknown>).__docsearchMarkdownXss
+    );
+    expect(xssExecuted).toBeUndefined();
+  });
+});
