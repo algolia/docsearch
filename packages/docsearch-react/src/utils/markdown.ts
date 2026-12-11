@@ -1,13 +1,13 @@
-import { marked, type Tokens } from 'marked';
+import { marked, type Token, type Tokens } from 'marked';
 
 import { escapeHtml, sanitizeUrl } from './sanitize';
 
 const renderer = new marked.Renderer();
 
-renderer.code = ({ text, lang = '', escaped }: Tokens.Code): string => {
+renderer.code = ({ text, lang = '' }: Tokens.Code): string => {
   const safeLang = /^[a-zA-Z0-9_-]+$/.test(lang) ? lang : '';
   const languageClass = safeLang ? `language-${safeLang}` : '';
-  const safeCode = escaped ? text : escapeHtml(text);
+  const safeCode = escapeHtml(text);
   const encodedCode = encodeURIComponent(text);
 
   const copyIconSvg = `<svg class="DocSearch-CodeSnippet-CopyIcon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg>`;
@@ -47,11 +47,19 @@ renderer.image = ({ href, title, text }: Tokens.Image): string => {
 renderer.html = ({ text }: Tokens.HTML | Tokens.Tag): string =>
   escapeHtml(text);
 
+function resetEscapedTextTokens(token: Token): void {
+  if (token.type === 'text' && 'escaped' in token) {
+    token.escaped = false;
+  }
+}
+
 /** Parses markdown into HTML safe for `dangerouslySetInnerHTML`. */
 export function parseMarkdownToSafeHtml(content: string): string {
   return marked.parse(content, {
+    async: false,
     gfm: true,
     breaks: true,
     renderer,
-  }) as string;
+    walkTokens: resetEscapedTextTokens,
+  });
 }
