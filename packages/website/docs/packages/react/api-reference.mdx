@@ -71,6 +71,8 @@ DocSearch supports up to five facets. It ignores empty and duplicate keys, merge
 
 Users can select multiple values per facet. DocSearch combines values of the same facet with OR and different facets with AND when it builds `facetFilters` for each index. A selection replaces the index's configured `facetFilters` entries for that facet key and keeps entries for other keys. DocSearch also replaces a configured OR group, such as `['docusaurus_tag:default', 'docusaurus_tag:docs-default-current']`, when the user has a selection for every key in the group.
 
+DocSearch preselects the values that an index's `facetFilters` set for a facet listed in `facets`, and applies that selection to every index. Entries for other attributes only filter their own index.
+
 ### `theme`
 
 > `type: 'light' | 'dark'` | **optional**

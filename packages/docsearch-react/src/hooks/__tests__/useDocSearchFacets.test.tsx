@@ -153,7 +153,7 @@ describe('useDocSearchFacets', () => {
   it('derives initial selections from configured facetFilters', () => {
     const { result } = renderHook(() =>
       useDocSearchFacets({
-        facets: [{ key: 'language' }],
+        facets: [{ key: 'language' }, { key: 'version' }],
         indexes: [
           {
             name: 'docs',
@@ -170,6 +170,82 @@ describe('useDocSearchFacets', () => {
       language: ['en'],
       version: ['v1', 'v2'],
     });
+  });
+
+  it('does not derive selections for facets that are not exposed', () => {
+    const { result } = renderHook(() =>
+      useDocSearchFacets({
+        facets: [{ key: 'language' }],
+        indexes: [
+          {
+            name: 'docs',
+            searchParameters: {
+              facetFilters: ['language:en', ['version:v1', 'version:v2']],
+            },
+          },
+        ],
+        searchClient,
+      })
+    );
+
+    expect(result.current.facetSelections).toEqual({ language: ['en'] });
+    expect(result.current.facetSelectionsRef.current).toEqual({
+      language: ['en'],
+    });
+  });
+
+  it('does not derive selections when no facets are exposed', () => {
+    const { result } = renderHook(() =>
+      useDocSearchFacets({
+        indexes: [
+          {
+            name: 'docs',
+            searchParameters: {
+              facetFilters: ['language:en', ['version:v1', 'version:v2']],
+            },
+          },
+        ],
+        searchClient,
+      })
+    );
+
+    expect(result.current.facetSelections).toEqual({});
+    expect(result.current.facetSelectionsRef.current).toEqual({});
+  });
+
+  it('derives the selection of an exposed facet from the last index that sets it', () => {
+    const { result } = renderHook(() =>
+      useDocSearchFacets({
+        facets: [{ key: 'language' }],
+        indexes: [
+          { name: 'docs', searchParameters: { facetFilters: ['language:en'] } },
+          { name: 'api', searchParameters: { facetFilters: ['language:fr'] } },
+        ],
+        searchClient,
+      })
+    );
+
+    expect(result.current.facetSelections).toEqual({ language: ['fr'] });
+  });
+
+  it('keeps initial selections in the order of the configured facetFilters', () => {
+    const { result } = renderHook(() =>
+      useDocSearchFacets({
+        facets: [{ key: 'version' }, { key: 'language' }],
+        indexes: [
+          {
+            name: 'docs',
+            searchParameters: { facetFilters: ['language:en', 'version:v1'] },
+          },
+        ],
+        searchClient,
+      })
+    );
+
+    expect(Object.keys(result.current.facetSelections)).toEqual([
+      'language',
+      'version',
+    ]);
   });
 
   it('updates the ref synchronously so getSources closures read fresh selections', () => {
