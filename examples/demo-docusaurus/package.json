@@ -1,6 +1,6 @@
 {
   "name": "@docsearch/docusaurus-example",
-  "version": "0.0.2",
+  "version": "0.0.1",
   "private": true,
   "scripts": {
     "dev": "docusaurus start",
