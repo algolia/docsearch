@@ -3,18 +3,18 @@ import { expect, it, vi } from 'vitest';
 import { reconcile } from '../scripts/reconcile';
 import { readPublication, resolveTag } from '../scripts/releaseReads';
 
-const sha = 'release-commit';
-const react = '@docsearch/react@5.3.0';
-const core = '@docsearch/core@5.3.0';
+const SHA = 'release-commit';
+const REACT = '@docsearch/react@5.3.0';
+const CORE = '@docsearch/core@5.3.0';
 
 it('retries a version that is not yet visible on npm', async () => {
   const read = vi
     .fn()
     .mockResolvedValueOnce(new Response(null, { status: 404 }))
-    .mockResolvedValueOnce(Response.json({ gitHead: sha }));
+    .mockResolvedValueOnce(Response.json({ gitHead: SHA }));
   expect(await readPublication('@docsearch/core', '5.3.0', read)).toMatchObject(
     {
-      published: { gitHead: sha },
+      published: { gitHead: SHA },
     }
   );
 });
@@ -23,7 +23,7 @@ it('reads only the requested version and fetches dist-tags for stable React', as
   const read = vi.fn((url: string) =>
     Promise.resolve(
       Response.json(
-        url.endsWith('/dist-tags') ? { latest: '5.3.0' } : { gitHead: sha }
+        url.endsWith('/dist-tags') ? { latest: '5.3.0' } : { gitHead: SHA }
       )
     )
   );
@@ -31,7 +31,7 @@ it('reads only the requested version and fetches dist-tags for stable React', as
   expect(
     await readPublication('@docsearch/react', '5.3.0', read)
   ).toMatchObject({
-    published: { gitHead: sha },
+    published: { gitHead: SHA },
     shouldBeLatest: true,
   });
   expect(read.mock.calls.flat()).toEqual([
@@ -42,17 +42,17 @@ it('reads only the requested version and fetches dist-tags for stable React', as
 });
 
 it('resolves annotated tags to the underlying commit', async () => {
-  const lookup = vi.fn(() => Promise.resolve({ type: 'commit', sha }));
+  const lookup = vi.fn(() => Promise.resolve({ type: 'commit', sha: SHA }));
   expect(await resolveTag({ type: 'tag', sha: 'annotation' }, lookup)).toBe(
-    sha
+    SHA
   );
   expect(lookup).toHaveBeenCalledWith('annotation');
 });
 
 function registry() {
   const published = new Map<string, { gitHead?: string }>([
-    [core, { gitHead: sha }],
-    [react, { gitHead: sha }],
+    [CORE, { gitHead: SHA }],
+    [REACT, { gitHead: SHA }],
   ]);
   const releases = new Set<string>();
   const tags = new Map<string, string>();
@@ -64,10 +64,10 @@ function registry() {
         released: releases.has(tag),
         target: tags.get(tag),
         latest: latest === tag,
-        shouldBeLatest: tag === react,
+        shouldBeLatest: tag === REACT,
       }),
     create: (tag: string, promote: boolean) => {
-      tags.set(tag, sha);
+      tags.set(tag, SHA);
       releases.add(tag);
       if (promote) latest = tag;
       return Promise.resolve();
@@ -82,34 +82,50 @@ function registry() {
     releases,
     tags,
     api,
-    run: (dry = false) => reconcile([core, react], sha, dry, api),
+    run: (dry = false) => reconcile([CORE, REACT], SHA, dry, api),
   };
 }
 
+it('fails when npm promotes React during verification so a retry repairs Latest', async () => {
+  const { api, run } = registry();
+  const inspect = api.inspect;
+  let reads = 0;
+  api.inspect = async (tag) => {
+    const state = await inspect(tag);
+    if (tag !== REACT) return state;
+    reads += 1;
+    return { ...state, shouldBeLatest: reads > 1 };
+  };
+  expect(await run()).toMatchObject({
+    failed: [expect.stringContaining('Latest')],
+  });
+  expect(await run()).toMatchObject({ promoted: [REACT], failed: [] });
+});
+
 it('recovers a partial npm publish on a fresh runner and skips completed releases', async () => {
   const { published, releases, run } = registry();
-  published.delete(core);
+  published.delete(CORE);
   expect((await run()).failed).toHaveLength(1);
-  expect([...releases]).toEqual([react]);
-  published.set(core, { gitHead: sha });
+  expect([...releases]).toEqual([REACT]);
+  published.set(CORE, { gitHead: SHA });
   expect(await run()).toMatchObject({
-    created: [core],
-    skipped: [react],
+    created: [CORE],
+    skipped: [REACT],
     failed: [],
   });
-  expect((await run()).skipped).toEqual([core, react]);
+  expect((await run()).skipped).toEqual([CORE, REACT]);
 });
 
 it('blocks creation and promotion without matching npm commits', async () => {
   const { api, published, releases, tags, run } = registry();
-  published.set(core, {});
-  published.set(react, { gitHead: 'other' });
-  releases.add(react);
-  tags.set(react, sha);
+  published.set(CORE, {});
+  published.set(REACT, { gitHead: 'other' });
+  releases.add(REACT);
+  tags.set(REACT, SHA);
 
   expect((await run()).failed).toHaveLength(2);
-  expect(releases.has(core)).toBe(false);
-  expect((await api.inspect(react)).latest).toBe(false);
+  expect(releases.has(CORE)).toBe(false);
+  expect((await api.inspect(REACT)).latest).toBe(false);
 });
 
 it('fails verification if npm stops reporting gitHead after creation', async () => {
@@ -117,24 +133,24 @@ it('fails verification if npm stops reporting gitHead after creation', async () 
   const create = api.create;
   api.create = async (tag, latest) => {
     await create(tag, latest);
-    if (tag === core) published.set(core, {});
+    if (tag === CORE) published.set(CORE, {});
   };
   expect(await run()).toMatchObject({
-    created: [react],
+    created: [REACT],
     failed: [expect.stringContaining('gitHead')],
   });
 });
 
 it('previews missing releases without writing and rejects conflicting remote tags', async () => {
   const { tags, releases, run } = registry();
-  tags.set(core, 'wrong');
+  tags.set(CORE, 'wrong');
   expect(await run(true)).toMatchObject({
-    planned: [react],
-    failed: [expect.stringContaining(core)],
+    planned: [REACT],
+    failed: [expect.stringContaining(CORE)],
   });
   expect(releases.size).toBe(0);
   expect((await run()).failed).toHaveLength(1);
-  expect(tags.get(core)).toBe('wrong');
+  expect(tags.get(CORE)).toBe('wrong');
 });
 
 it('retries delayed release visibility without repeating the write', async () => {
@@ -157,12 +173,12 @@ it('retries delayed release visibility without repeating the write', async () =>
 it('detects a missing tag after creation and continues after GitHub failures', async () => {
   const { api, releases, run } = registry();
   api.create = (tag) => {
-    if (tag === core) throw new Error('GitHub unavailable');
+    if (tag === CORE) throw new Error('GitHub unavailable');
     releases.add(tag);
     return Promise.resolve();
   };
   expect((await run()).failed).toHaveLength(2);
-  expect(releases.has(react)).toBe(true);
+  expect(releases.has(REACT)).toBe(true);
 });
 
 it('repairs Latest on retry but never promotes a historical version', async () => {
@@ -173,8 +189,8 @@ it('repairs Latest on retry but never promotes a historical version', async () =
     shouldBeLatest: false,
   });
   expect((await run()).failed).toEqual([]);
-  expect((await inspect(react)).latest).toBe(false);
+  expect((await inspect(REACT)).latest).toBe(false);
   api.inspect = inspect;
   expect((await run()).failed).toEqual([]);
-  expect((await inspect(react)).latest).toBe(true);
+  expect((await inspect(REACT)).latest).toBe(true);
 });

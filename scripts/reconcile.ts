@@ -67,7 +67,7 @@ export async function reconcile(
         if (
           verified.released &&
           verified.target &&
-          (!state.shouldBeLatest || verified.latest)
+          (!verified.shouldBeLatest || verified.latest)
         )
           break;
         await delay(wait);
@@ -77,8 +77,8 @@ export async function reconcile(
       if (!verified.released || verified.target !== sha) {
         throw new Error('Release or tag verification failed');
       }
-      if (state.shouldBeLatest && !verified.latest) {
-        throw new Error('React release is not Latest');
+      if (verified.shouldBeLatest && !verified.latest) {
+        throw new Error('React release is not Latest; rerun to repair');
       }
       (state.released ? promoted : created).push(tag);
     } catch (error) {

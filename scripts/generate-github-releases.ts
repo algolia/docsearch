@@ -9,9 +9,9 @@ import { log } from './log';
 import { reconcile } from './reconcile';
 import { readPublication, resolveTag } from './releaseReads';
 
-const repo = { owner: 'algolia', repo: 'docsearch' };
-const react = '@docsearch/react';
-const reactManifest = 'packages/docsearch-react/package.json';
+const REPO = { owner: 'algolia', repo: 'docsearch' };
+const REACT = '@docsearch/react';
+const REACT_MANIFEST = 'packages/docsearch-react/package.json';
 
 function git(...args: string[]) {
   return execFileSync('git', args, { encoding: 'utf8' }).trim();
@@ -28,7 +28,7 @@ function releasePackages(sha: string, version: string) {
   const config: { fixed: string[][] } = JSON.parse(
     git('show', `${sha}:.changeset/config.json`)
   );
-  const group = config.fixed.find((names) => names.includes(react));
+  const group = config.fixed.find((names) => names.includes(REACT));
   if (!group) throw new Error('Missing React fixed group');
 
   const paths = git('ls-tree', '-r', '--name-only', sha, 'packages', 'adapters')
@@ -95,8 +95,8 @@ async function run() {
     '--end-of-options',
     `${values.commit ?? 'HEAD'}^{commit}`
   );
-  const version = values.version ?? manifest(sha, reactManifest).version;
-  if (manifest(`${sha}^1`, reactManifest).version === version) {
+  const version = values.version ?? manifest(sha, REACT_MANIFEST).version;
+  if (manifest(`${sha}^1`, REACT_MANIFEST).version === version) {
     if (values.version || values.commit) {
       throw new Error(`Expected the commit that bumped React to ${version}`);
     }
@@ -122,9 +122,9 @@ async function run() {
         version
       );
       const [ref, release, latest] = await Promise.all([
-        optional(refs.getRef({ ...repo, ref: `tags/${tag}` })),
-        optional(repos.getReleaseByTag({ ...repo, tag })),
-        shouldBeLatest ? optional(repos.getLatestRelease(repo)) : undefined,
+        optional(refs.getRef({ ...REPO, ref: `tags/${tag}` })),
+        optional(repos.getReleaseByTag({ ...REPO, tag })),
+        shouldBeLatest ? optional(repos.getLatestRelease(REPO)) : undefined,
       ]);
       if (release && (release.draft || release.prerelease !== prerelease)) {
         throw new Error('Unexpected draft or prerelease status');
@@ -134,7 +134,7 @@ async function run() {
         published,
         released: Boolean(release),
         target: await resolveTag(ref?.object, async (tag_sha) => {
-          const { data } = await refs.getTag({ ...repo, tag_sha });
+          const { data } = await refs.getTag({ ...REPO, tag_sha });
           return data.object;
         }),
         latest: latest?.tag_name === tag,
@@ -143,7 +143,7 @@ async function run() {
     },
     async create(tag, latest) {
       await repos.createRelease({
-        ...repo,
+        ...REPO,
         request: { retries: 0 },
         name: tag,
         tag_name: tag,
@@ -154,9 +154,9 @@ async function run() {
       });
     },
     async promote(tag) {
-      const { data } = await repos.getReleaseByTag({ ...repo, tag });
+      const { data } = await repos.getReleaseByTag({ ...REPO, tag });
       await repos.updateRelease({
-        ...repo,
+        ...REPO,
         request: { retries: 0 },
         release_id: data.id,
         make_latest: 'true',
