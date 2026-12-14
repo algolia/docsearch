@@ -1,5 +1,13 @@
 # @docsearch/js
 
+## 5.3.0
+
+### Patch Changes
+
+- 80ccaf5: Keep the `facetFilters` of an index on that index. DocSearch only preselects configured `facetFilters` for the facets listed in `facets`. Entries for other keys were applied to every index, and several entries for the same key, such as `version:-v3` and `version:-legacy`, were reduced to the last one.
+- 09852b4: Fix the types of `hitComponent`, `resultsFooterComponent` and `footerAction` templates. The published declarations referenced an undeclared `JSXInternal` namespace, so TypeScript accepted any return value.
+- 13ceca2: Keep focus in the search input when clicking the results scrollbar, a group title, or the modal footer, so the arrow keys keep navigating results.
+
 ## 5.2.0
 
 ### Patch Changes

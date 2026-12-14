@@ -23,6 +23,7 @@
     "@docsearch/website",
     "@docsearch/react-example",
     "@docsearch/js-example",
+    "@docsearch/docusaurus-example",
     "@docsearch/starlight-example"
   ]
 }
