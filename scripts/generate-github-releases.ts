@@ -1,329 +1,177 @@
-// oxlint-disable no-console
-import path, { resolve } from 'node:path';
-import { exit } from 'node:process';
-import { parseArgs } from 'util';
+import { execFileSync } from 'node:child_process';
+import { dirname } from 'node:path';
+import { parseArgs } from 'node:util';
 
+import { retry } from '@octokit/plugin-retry';
 import { Octokit } from '@octokit/rest';
-import { $, Glob } from 'bun';
 
 import { log } from './log';
+import { reconcile } from './reconcile';
+import { readPublication, resolveTag } from './releaseReads';
 
-const CHANGELOG_NAME = 'CHANGELOG.md';
+const repo = { owner: 'algolia', repo: 'docsearch' };
+const react = '@docsearch/react';
+const reactManifest = 'packages/docsearch-react/package.json';
 
-async function getPublishVersion(wantedVersion: string | undefined) {
-  if (wantedVersion && wantedVersion.trim().length > 0) {
-    return wantedVersion;
-  }
-
-  const { version } = await import('../packages/docsearch-react/src/version');
-
-  return version;
+function git(...args: string[]) {
+  return execFileSync('git', args, { encoding: 'utf8' }).trim();
 }
 
-function getChangelogEntry(changelog: string, version: string) {
-  let headingStartInfo: { index: number; depth: number } | undefined;
-  let endIndex: number | undefined;
+function manifest(
+  sha: string,
+  path: string
+): { name: string; version: string } {
+  return JSON.parse(git('show', `${sha}:${path}`));
+}
 
-  // Iterate through each headings and code blocks (for skipping its contents)
-  const regex = /^(#{1,6})\s(.*)$|^(`{3,})/gm;
-  let match: RegExpExecArray | null;
-  while ((match = regex.exec(changelog)) !== null) {
-    // Skip over code blocks so we don't match any headings inside of them
-    if (match[3]) {
-      const endOfCodeBlockRegex = new RegExp(`^${match[3]}`, 'gm');
-      endOfCodeBlockRegex.lastIndex = regex.lastIndex;
-      const endMatch = endOfCodeBlockRegex.exec(changelog);
-      if (endMatch) {
-        // Start next search for headings after the end of the code block
-        regex.lastIndex = endOfCodeBlockRegex.lastIndex;
-        continue;
-      } else {
-        // Can't find end of code block, probably malformed
-        break;
-      }
+function releasePackages(sha: string, version: string) {
+  const config: { fixed: string[][] } = JSON.parse(
+    git('show', `${sha}:.changeset/config.json`)
+  );
+  const group = config.fixed.find((names) => names.includes(react));
+  if (!group) throw new Error('Missing React fixed group');
+
+  const paths = git('ls-tree', '-r', '--name-only', sha, 'packages', 'adapters')
+    .split('\n')
+    .filter((path) => /^[^/]+\/[^/]+\/package\.json$/.test(path));
+  const packages = new Map<string, string>();
+  for (const path of paths) {
+    const pkg = manifest(sha, path);
+    if (!group.includes(pkg.name)) continue;
+    if (pkg.version !== version) {
+      throw new Error(`${pkg.name} is at ${pkg.version}, expected ${version}`);
     }
+    packages.set(`${pkg.name}@${version}`, dirname(path));
+  }
+  if (packages.size !== group.length) {
+    throw new Error(
+      `Expected ${group.length} packages, found ${packages.size}`
+    );
+  }
+  return packages;
+}
 
-    const headingDepth = match[1].length;
-    const headingText = match[2].trim();
-
-    // Search for heading of the entry
-    if (headingText === version) {
-      headingStartInfo = { index: regex.lastIndex, depth: headingDepth };
+function changelog(sha: string, path: string, version: string) {
+  const lines = git('show', `${sha}:${path}/CHANGELOG.md`).split('\n');
+  let start = -1;
+  let fence = '';
+  for (const [index, line] of lines.entries()) {
+    if (fence) {
+      if (line.startsWith(fence)) fence = '';
       continue;
     }
+    fence = line.match(/^`{3,}/)?.[0] ?? '';
+    if (!line.startsWith('## ')) continue;
+    if (start !== -1) return lines.slice(start, index).join('\n').trim();
+    if (line.trim() === `## ${version}`) start = index + 1;
+  }
+  if (start === -1) throw new Error(`Missing changelog for ${version}`);
+  return lines.slice(start).join('\n').trim();
+}
 
-    // If we've found the entry heading, search for the closing heading with the same depth
-    if (headingStartInfo && headingDepth === headingStartInfo.depth) {
-      endIndex = match.index;
-      break;
+async function optional<T>(request: Promise<{ data: T }>) {
+  try {
+    return (await request).data;
+  } catch (error) {
+    if (error instanceof Error && 'status' in error && error.status === 404) {
+      return undefined;
     }
+    throw error;
   }
-
-  if (headingStartInfo === undefined) {
-    throw new Error(`Cannot find CHANGELOG heading for version: ${version}`);
-  }
-
-  return changelog.slice(headingStartInfo?.index, endIndex).trim();
 }
 
-interface Pkg {
-  tagName: string;
-  path: string;
-  packageJson: { version: string } & Record<string, any>;
-}
-
-async function getPkg(tag: string): Promise<Pkg | null> {
-  const pkgJsonFiles = new Glob('{packages,adapters}/**/package.json');
-  let pkg: Pkg | null = null;
-
-  for await (const file of pkgJsonFiles.scan('.')) {
-    const pkgJson = await Bun.file(file).json();
-
-    if (tag.startsWith(`${pkgJson.name}@`)) {
-      pkg = {
-        tagName: tag,
-        path: path.dirname(file),
-        packageJson: pkgJson,
-      };
-
-      break;
+async function run() {
+  const { values } = parseArgs({
+    options: {
+      'dry-run': { type: 'boolean', short: 'd', default: false },
+      version: { type: 'string', short: 'v' },
+      commit: { type: 'string' },
+    },
+  });
+  const dryRun = values['dry-run'];
+  const sha = git(
+    'rev-parse',
+    '--verify',
+    '--end-of-options',
+    `${values.commit ?? 'HEAD'}^{commit}`
+  );
+  const version = values.version ?? manifest(sha, reactManifest).version;
+  if (manifest(`${sha}^1`, reactManifest).version === version) {
+    if (values.version || values.commit) {
+      throw new Error(`Expected the commit that bumped React to ${version}`);
     }
-  }
-
-  return pkg;
-}
-
-// Create GH release
-async function createRelease({
-  dryRun,
-  token,
-  tagName,
-  changelog,
-  prerelease = false,
-  latest,
-  commitSha,
-}: {
-  dryRun?: boolean;
-  token?: string;
-  tagName: string;
-  changelog: string;
-  prerelease?: boolean;
-  latest: boolean;
-  commitSha: string;
-}): Promise<void> {
-  let makeLatest: 'true' | 'false' = 'false';
-
-  if (latest && !prerelease) {
-    makeLatest = 'true';
-  }
-
-  if (dryRun) {
-    log.log(`[DRY_RUN] - Creating release for ${tagName}:`);
-    log.log(`[DRY_RUN] - Latest: ${makeLatest}`);
-    log.log(`[DRY_RUN] - Prerelease: ${prerelease}`);
-    log.log(`[DRY_RUN] - Commit: ${commitSha}`);
-    log.line();
+    log.info('No shared version bump; skipping GitHub releases');
     return;
   }
+  const packages = releasePackages(sha, version);
+  const auth = process.env.GITHUB_TOKEN;
+  if (!dryRun && !auth?.trim()) throw new Error('A GITHUB_TOKEN is required');
+  const GitHub = Octokit.plugin(retry);
+  const { repos, git: refs } = new GitHub({
+    auth,
+    log: { ...console, debug() {}, info() {}, error() {} },
+  }).rest;
+  const prerelease = version.includes('-');
+  log.info(`${dryRun ? 'Dry run: ' : ''}${packages.size} packages at ${sha}`);
 
-  try {
-    const octokit = new Octokit({ auth: token });
-    let existingRelease = false;
-
-    try {
-      await octokit.rest.repos.getReleaseByTag({
-        owner: 'algolia',
-        repo: 'docsearch',
-        tag: tagName,
-      });
-
-      existingRelease = true;
-    } catch (e) {
-      const err = e as unknown as { status?: number };
-
-      // 404 means the release does not exist yet, and we need to create it
-      if (err.status !== 404) {
-        throw e;
-      }
-    }
-
-    if (existingRelease) {
-      log.warn(`GitHub release already exists for ${tagName}, skipping...`);
-      return;
-    }
-
-    await octokit.rest.repos.createRelease({
-      owner: 'algolia',
-      repo: 'docsearch',
-      name: tagName,
-      tag_name: tagName,
-      body: changelog,
-      prerelease,
-      make_latest: makeLatest,
-      target_commitish: commitSha,
-    });
-  } catch (e) {
-    throw new Error(`Error creating release for ${tagName}: ${e}`);
-  }
-}
-
-async function getTagsForVersion(version: string) {
-  const { stdout, stderr, exitCode } = await $`git tag --list '*@${version}'`
-    .quiet()
-    .nothrow();
-
-  if (exitCode !== 0) {
-    throw new Error(
-      `Failed to list git tags for version ${version} (exit ${exitCode}): ${stderr.toString().trim()}`
-    );
-  }
-
-  return stdout.toString().trim().split('\n').filter(Boolean);
-}
-
-async function getPackages(tags: string[]) {
-  const pkgs: Pkg[] = [];
-
-  for (const t of tags) {
-    const pkg = await getPkg(t);
-
-    if (!pkg) {
-      continue;
-    }
-
-    pkgs.push(pkg);
-  }
-
-  return pkgs;
-}
-
-async function runFlow({
-  dryRun,
-  wantedVersion,
-}: {
-  dryRun?: boolean;
-  wantedVersion?: string;
-}) {
-  const githubToken = process.env.GITHUB_TOKEN;
-
-  if (!dryRun && (!githubToken || githubToken.trim() === '')) {
-    log.error('A `GITHUB_TOKEN` is required');
-    exit(1);
-  }
-
-  const publishVersion = await getPublishVersion(wantedVersion);
-  const tags = await getTagsForVersion(publishVersion);
-
-  if (tags.length === 0) {
-    log.info(
-      `No tags found to publish version v${publishVersion} with, exiting`
-    );
-    exit(0);
-  }
-
-  const pkgs = await getPackages(tags);
-
-  if (pkgs.length === 0) {
-    log.info(`No packages found to create releases for, exiting`);
-    exit(0);
-  }
-
-  const commitSha = await $`git rev-parse HEAD`
-    .quiet()
-    .text()
-    .then((sha) => sha.trim());
-
-  log.line();
-  log.log(
-    `🚀 Generating package releases for v${publishVersion} and commit ${commitSha}`
-  );
-  log.line();
-
-  const publishedPackages: string[] = [];
-  const failedPackages: string[] = [];
-
-  for (const pkg of pkgs) {
-    log.section(pkg.packageJson.name);
-    log.info(`Creating release for: ${pkg.packageJson.name}`);
-
-    if (dryRun) {
-      log.warn('DRY_RUN enabled - no actual changes will be published');
-    }
-
-    if (!pkg.path) {
-      log.error(`No path found for ${pkg.tagName}`);
-      continue;
-    }
-
-    try {
-      const changelog = await Bun.file(
-        resolve(pkg.path, CHANGELOG_NAME)
-      ).text();
-
-      const changelogEntry = getChangelogEntry(
-        changelog,
-        publishVersion ? publishVersion : pkg.packageJson.version
+  const result = await reconcile([...packages.keys()], sha, dryRun, {
+    async inspect(tag) {
+      const name = tag.slice(0, tag.lastIndexOf('@'));
+      const { published, shouldBeLatest } = await readPublication(
+        name,
+        version
       );
-
-      await createRelease({
-        dryRun,
-        token: githubToken,
-        tagName: pkg.tagName,
-        changelog: changelogEntry,
-        prerelease: pkg.packageJson.version.includes('-'),
-        latest: pkg.tagName.startsWith('@docsearch/react@'),
-        commitSha,
+      const [ref, release, latest] = await Promise.all([
+        optional(refs.getRef({ ...repo, ref: `tags/${tag}` })),
+        optional(repos.getReleaseByTag({ ...repo, tag })),
+        shouldBeLatest ? optional(repos.getLatestRelease(repo)) : undefined,
+      ]);
+      if (release && (release.draft || release.prerelease !== prerelease)) {
+        throw new Error('Unexpected draft or prerelease status');
+      }
+      if (!release) changelog(sha, packages.get(tag)!, version);
+      return {
+        published,
+        released: Boolean(release),
+        target: await resolveTag(ref?.object, async (tag_sha) => {
+          const { data } = await refs.getTag({ ...repo, tag_sha });
+          return data.object;
+        }),
+        latest: latest?.tag_name === tag,
+        shouldBeLatest,
+      };
+    },
+    async create(tag, latest) {
+      await repos.createRelease({
+        ...repo,
+        request: { retries: 0 },
+        name: tag,
+        tag_name: tag,
+        target_commitish: sha,
+        body: changelog(sha, packages.get(tag)!, version),
+        prerelease,
+        make_latest: latest ? 'true' : 'false',
       });
-
-      publishedPackages.push(pkg.packageJson.name);
-    } catch (e) {
-      log.error(Error.isError(e) ? e.message : String(e));
-      failedPackages.push(pkg.packageJson.name);
-    }
-    log.line();
-  }
-
-  if (!dryRun) {
-    log.line();
-  }
-
-  if (publishedPackages.length === 0) {
-    log.error('Failed to generate releases on GitHub');
-    exit(1);
-  }
-
-  log.success('GitHub releases generated for the following packages:');
-  publishedPackages.forEach((pkg) => {
-    log.log(`   -  ${pkg}`);
+    },
+    async promote(tag) {
+      const { data } = await repos.getReleaseByTag({ ...repo, tag });
+      await repos.updateRelease({
+        ...repo,
+        request: { retries: 0 },
+        release_id: data.id,
+        make_latest: 'true',
+      });
+    },
   });
-
-  if (failedPackages.length > 0) {
-    log.error('Some packages failed to be released on GitHub:');
-    failedPackages.forEach((pkg) => {
-      log.log(`   -  ${pkg}`);
-    });
-    exit(1);
+  for (const [status, entries] of Object.entries(result)) {
+    if (!entries.length) continue;
+    log.section(`${status} (${entries.length})`);
+    for (const entry of entries) log.log(entry);
   }
+  if (result.failed.length) process.exitCode = 1;
 }
 
-const { values } = parseArgs({
-  args: Bun.argv.slice(2),
-  options: {
-    'dry-run': {
-      type: 'boolean',
-      short: 'd',
-    },
-    version: {
-      type: 'string',
-      short: 'v',
-    },
-  },
-  strict: true,
+run().catch((error) => {
+  log.error(String(error));
+  process.exitCode = 1;
 });
-
-runFlow({ dryRun: values['dry-run'], wantedVersion: values.version }).catch(
-  (e) => {
-    log.error(String(e));
-    exit(1);
-  }
-);

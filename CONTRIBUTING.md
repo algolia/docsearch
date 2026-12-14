@@ -138,10 +138,23 @@ Review the version bumps and CHANGELOG entries in the PR, then merge it.
 When a PR from a `releases/*` branch is merged into `main`, the CircleCI `release` job:
 
 1. Builds the packages.
-2. Publishes them to npm and creates the git tags (`changeset publish`).
-3. Creates a GitHub release for each package that shares the `@docsearch/react` version, using its CHANGELOG entry. GitHub releases are not created for `@docsearch/cli`, which is only published to npm.
+2. Publishes missing versions to npm (`bun run release:npm`).
+3. Checks each package in the React fixed group against npm, even after a partial publish. For published versions, it creates missing GitHub releases and tags at the merge commit using each package's changelog. The CLI is npm-only.
+4. Verifies the remote tags and releases. Only the stable React version tagged `latest` on npm should be marked Latest on GitHub. Missing packages, conflicting tags, and publication failures fail the job.
 
 Merges from other branches skip this job, so nothing is published until a release PR is merged.
+
+### Recover a partial release
+
+Fix the cause of the failure and rerun the failed CircleCI job at the original merge commit. Changesets skips versions already on npm, and the GitHub step checks all expected packages again, even on a fresh runner.
+
+To repair GitHub releases separately, fetch the release merge commit and its parent. Preview the changes using the shared version and merge SHA, for example:
+
+```sh
+bun run gh:release --version 5.3.0 --commit 03e7aad3 --dry-run
+```
+
+Check the planned and failed entries. To apply the plan, set `GITHUB_TOKEN` with repository write access and repeat the command without `--dry-run`. This command never publishes to npm or moves existing tags. If a tag points to another commit, investigate the mismatch before retrying.
 
 ### Versioning
 
