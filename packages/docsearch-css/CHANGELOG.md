@@ -1,5 +1,11 @@
 # @docsearch/css
 
+## 5.3.0
+
+### Patch Changes
+
+- 04762b7: Show the Enter icon on the selected hit only, as in v4. Since v5 it rendered on every hit because `.DocSearch-Hit-action svg` outranked the rule that hides it.
+
 ## 5.2.0
 
 ### Patch Changes

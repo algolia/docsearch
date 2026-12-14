@@ -1,5 +1,20 @@
 # @docsearch/sidepanel
 
+## 5.3.0
+
+### Patch Changes
+
+- Updated dependencies [a30d0d2]
+- Updated dependencies [80ccaf5]
+- Updated dependencies [04762b7]
+- Updated dependencies [13ceca2]
+- Updated dependencies [0fb6de8]
+- Updated dependencies [b96d566]
+- Updated dependencies [4a984cc]
+  - @docsearch/react@5.3.0
+  - @docsearch/css@5.3.0
+  - @docsearch/core@5.3.0
+
 ## 5.2.0
 
 ### Patch Changes

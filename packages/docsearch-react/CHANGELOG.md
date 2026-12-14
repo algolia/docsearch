@@ -1,5 +1,19 @@
 # @docsearch/react
 
+## 5.3.0
+
+### Patch Changes
+
+- a30d0d2: Render hit attributes without a snippet as text instead of HTML, so raw markup in indexed records or recent searches no longer runs. HTML entities now decode in a single pass, including numeric ones. Ask AI markdown escapes raw `<pre>` and `<script>` tags and always escapes code blocks.
+- 80ccaf5: Keep the `facetFilters` of an index on that index. DocSearch only preselects configured `facetFilters` for the facets listed in `facets`. Entries for other keys were applied to every index, and several entries for the same key, such as `version:-v3` and `version:-legacy`, were reduced to the last one.
+- 13ceca2: Keep focus in the search input when clicking the results scrollbar, a group title, or the modal footer, so the arrow keys keep navigating results.
+- 0fb6de8: Use `currentColor` instead of a hardcoded stroke color on `NoResultsIcon` so it inherits `--docsearch-icon-color` and adapts to dark mode and custom themes.
+- b96d566: Fix importing `@docsearch/react` in Node.js and Vite SSR, where `@algolia/autocomplete-core` loads through its UMD `main` entry and has no named `createAutocomplete` export.
+- 4a984cc: Display Agent Studio guardrail fallback responses instead of interrupted assistant text in the modal and sidepanel.
+- Updated dependencies [04762b7]
+  - @docsearch/css@5.3.0
+  - @docsearch/core@5.3.0
+
 ## 5.2.0
 
 ### Minor Changes
