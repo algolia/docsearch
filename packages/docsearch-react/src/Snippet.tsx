@@ -1,14 +1,47 @@
-import { type JSX, createElement } from 'react';
+import { type JSX, type ReactNode, createElement } from 'react';
 
 import type { StoredDocSearchHit } from './types';
+import { decodeHtmlEntities } from './utils/decodeHtmlEntities';
+import { getNestedValue } from './utils/getNestedValue';
 
-function getPropertyByPath(object: Record<string, any>, path: string): any {
-  const parts = path.split('.');
+const HIGHLIGHT_PRE_TAG = '<mark>';
+const HIGHLIGHT_POST_TAG = '</mark>';
 
-  return parts.reduce((prev, current) => {
-    if (prev?.[current]) return prev[current];
-    return null;
-  }, object);
+function renderSnippetValue(value: string): ReactNode {
+  const parts: ReactNode[] = [];
+  let cursor = 0;
+  let key = 0;
+
+  while (cursor < value.length) {
+    const openIndex = value.indexOf(HIGHLIGHT_PRE_TAG, cursor);
+    if (openIndex === -1) {
+      parts.push(decodeHtmlEntities(value.slice(cursor)));
+      break;
+    }
+
+    const contentStart = openIndex + HIGHLIGHT_PRE_TAG.length;
+    const closeIndex = value.indexOf(HIGHLIGHT_POST_TAG, contentStart);
+    if (closeIndex === -1) {
+      parts.push(decodeHtmlEntities(value.slice(cursor)));
+      break;
+    }
+
+    if (openIndex > cursor) {
+      parts.push(decodeHtmlEntities(value.slice(cursor, openIndex)));
+    }
+
+    parts.push(
+      createElement(
+        'mark',
+        { key: key++ },
+        decodeHtmlEntities(value.slice(contentStart, closeIndex))
+      )
+    );
+
+    cursor = closeIndex + HIGHLIGHT_POST_TAG.length;
+  }
+
+  return parts;
 }
 
 interface SnippetProps<TItem> {
@@ -24,12 +57,17 @@ export function Snippet<TItem extends StoredDocSearchHit>({
   tagName = 'span',
   ...rest
 }: SnippetProps<TItem>): JSX.Element {
-  return createElement(tagName, {
-    ...rest,
-    dangerouslySetInnerHTML: {
-      __html:
-        getPropertyByPath(hit, `_snippetResult.${attribute}.value`) ||
-        getPropertyByPath(hit, attribute),
-    },
-  });
+  const snippetValue = getNestedValue(hit, `_snippetResult.${attribute}.value`);
+
+  if (typeof snippetValue === 'string' && snippetValue) {
+    return createElement(tagName, rest, renderSnippetValue(snippetValue));
+  }
+
+  const rawValue = getNestedValue(hit, attribute);
+  const text =
+    typeof rawValue === 'string' || typeof rawValue === 'number'
+      ? decodeHtmlEntities(String(rawValue))
+      : null;
+
+  return createElement(tagName, rest, text);
 }

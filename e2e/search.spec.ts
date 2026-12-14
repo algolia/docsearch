@@ -257,6 +257,97 @@ test.describe('Search', () => {
   }) => {
     await expect(docSearch.input).not.toHaveAttribute('aria-controls');
   });
+
+  test('Escapes raw HTML in hit attributes without executing scripts', async ({
+    docSearch,
+    page,
+  }) => {
+    const xssPayload = '<img src=x onerror="window.__docsearchXss = true">';
+
+    await page.route('**/1/indexes/*/queries*', async (route) => {
+      const body = route.request().postDataJSON() as
+        | { requests?: Array<{ indexName?: string }> }
+        | undefined;
+      const requests = body?.requests ?? [{}];
+
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          results: requests.map((req, index) => ({
+            index: req.indexName ?? 'docsearch',
+            hits:
+              index === 0
+                ? [
+                    {
+                      objectID: 'xss-hit-1',
+                      content: null,
+                      url: 'https://docsearch.algolia.com/docs/what-is-docsearch',
+                      url_without_anchor:
+                        'https://docsearch.algolia.com/docs/what-is-docsearch',
+                      type: 'lvl1',
+                      anchor: null,
+                      hierarchy: {
+                        lvl0: 'Docs',
+                        lvl1: xssPayload,
+                        lvl2: null,
+                        lvl3: null,
+                        lvl4: null,
+                        lvl5: null,
+                        lvl6: null,
+                      },
+                    },
+                    {
+                      objectID: 'xss-hit-2',
+                      content: null,
+                      url: 'https://docsearch.algolia.com/docs/what-is-docsearch#snippet',
+                      url_without_anchor:
+                        'https://docsearch.algolia.com/docs/what-is-docsearch',
+                      type: 'lvl1',
+                      anchor: 'snippet',
+                      hierarchy: {
+                        lvl0: 'Docs',
+                        lvl1: `Highlighted ${xssPayload}`,
+                        lvl2: null,
+                        lvl3: null,
+                        lvl4: null,
+                        lvl5: null,
+                        lvl6: null,
+                      },
+                      _snippetResult: {
+                        hierarchy: {
+                          lvl1: {
+                            value: `<mark>Highlighted</mark> ${xssPayload}`,
+                            matchLevel: 'partial',
+                          },
+                        },
+                      },
+                    },
+                  ]
+                : [],
+            nbHits: index === 0 ? 2 : 0,
+            page: 0,
+            nbPages: 1,
+            hitsPerPage: 20,
+          })),
+        }),
+      });
+    });
+
+    await docSearch.search('xss');
+
+    const hitTitles = docSearch.modal.locator('.DocSearch-Hit-title');
+    await expect(hitTitles.nth(0)).toBeVisible();
+    await expect(hitTitles.nth(0)).toHaveText(xssPayload);
+    await expect(hitTitles.nth(1)).toHaveText(`Highlighted ${xssPayload}`);
+    await expect(hitTitles.nth(1).locator('mark')).toHaveText('Highlighted');
+    await expect(docSearch.modal.locator('img[src="x"]')).toHaveCount(0);
+
+    const xssExecuted = await page.evaluate(
+      () => (window as unknown as Record<string, unknown>).__docsearchXss
+    );
+    expect(xssExecuted).toBeUndefined();
+  });
 });
 
 test.describe('Recent and Favorites', () => {
