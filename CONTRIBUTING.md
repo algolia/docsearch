@@ -140,7 +140,7 @@ When a PR from a `releases/*` branch is merged into `main`, the CircleCI `releas
 1. Builds the packages.
 2. Publishes missing versions to npm (`bun run release:npm`).
 3. Checks each package in the React fixed group against npm, even after a partial publish. For published versions, it creates missing GitHub releases and tags at the merge commit using each package's changelog. The CLI is npm-only.
-4. Verifies the remote tags and releases. Only the stable React version tagged `latest` on npm should be marked Latest on GitHub. Missing packages, conflicting tags, and publication failures fail the job.
+4. Verifies the remote tags and releases. Only the stable React version tagged `latest` on npm should be marked Latest on GitHub. Missing packages, conflicting tags, and publication failures fail the job. If a newer release becomes npm latest during the run, the job fails when an older release is GitHub Latest. Rerun recovery for the current npm latest version after the older run has stopped.
 
 Merges from other branches skip this job, so nothing is published until a release PR is merged.
 

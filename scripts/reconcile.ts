@@ -23,6 +23,12 @@ function verifyPublication({ published }: ReleaseState, sha: string) {
   }
 }
 
+function staleLatest(tag: string) {
+  return new Error(
+    `${tag} is GitHub Latest but no longer npm latest; reconcile the current npm latest version`
+  );
+}
+
 export async function reconcile(
   tags: string[],
   sha: string,
@@ -47,6 +53,7 @@ export async function reconcile(
       if (state.released && !state.target) {
         throw new Error('Existing release has no remote tag');
       }
+      if (state.latest && !state.shouldBeLatest) throw staleLatest(tag);
       if (state.released && (!state.shouldBeLatest || state.latest)) {
         skipped.push(tag);
         continue;
@@ -55,10 +62,17 @@ export async function reconcile(
         planned.push(state.released ? `${tag} (mark Latest)` : tag);
         continue;
       }
+      const current = await api.inspect(tag);
+      verifyPublication(current, sha);
+      if (current.latest && !current.shouldBeLatest) throw staleLatest(tag);
       if (state.released) {
+        if (!current.shouldBeLatest) {
+          skipped.push(tag);
+          continue;
+        }
         await api.promote(tag);
       } else {
-        await api.create(tag, state.shouldBeLatest);
+        await api.create(tag, current.shouldBeLatest);
       }
       let verified = await api.inspect(tag);
       verifyPublication(verified, sha);
@@ -67,7 +81,7 @@ export async function reconcile(
         if (
           verified.released &&
           verified.target &&
-          (!verified.shouldBeLatest || verified.latest)
+          verified.latest === verified.shouldBeLatest
         )
           break;
         await delay(wait);
@@ -77,6 +91,7 @@ export async function reconcile(
       if (!verified.released || verified.target !== sha) {
         throw new Error('Release or tag verification failed');
       }
+      if (verified.latest && !verified.shouldBeLatest) throw staleLatest(tag);
       if (verified.shouldBeLatest && !verified.latest) {
         throw new Error('React release is not Latest; rerun to repair');
       }

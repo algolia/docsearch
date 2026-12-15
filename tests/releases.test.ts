@@ -94,12 +94,94 @@ it('fails when npm promotes React during verification so a retry repairs Latest'
     const state = await inspect(tag);
     if (tag !== REACT) return state;
     reads += 1;
-    return { ...state, shouldBeLatest: reads > 1 };
+    return { ...state, shouldBeLatest: reads > 2 };
   };
   expect(await run()).toMatchObject({
     failed: [expect.stringContaining('Latest')],
   });
   expect(await run()).toMatchObject({ promoted: [REACT], failed: [] });
+});
+
+function supersededAfter(
+  api: ReturnType<typeof registry>['api'],
+  method: 'create' | 'promote'
+) {
+  const inspect = api.inspect;
+  const write = api[method];
+  let superseded = false;
+  api.inspect = async (tag) => ({
+    ...(await inspect(tag)),
+    shouldBeLatest: tag === REACT && !superseded,
+  });
+  api[method] = async (tag, latest = true) => {
+    await write(tag, latest);
+    if (tag === REACT) superseded = true;
+  };
+}
+
+it('fails when a newer React release supersedes a created release', async () => {
+  const { api, run } = registry();
+  supersededAfter(api, 'create');
+  expect(await run()).toMatchObject({
+    created: [CORE],
+    failed: [expect.stringContaining('no longer npm latest')],
+  });
+  expect(await run()).toMatchObject({
+    failed: [expect.stringContaining('no longer npm latest')],
+  });
+});
+
+it('fails when a newer React release supersedes a promoted release', async () => {
+  const { api, releases, tags, run } = registry();
+  releases.add(REACT);
+  tags.set(REACT, SHA);
+  supersededAfter(api, 'promote');
+  expect(await run()).toMatchObject({
+    failed: [expect.stringContaining('no longer npm latest')],
+  });
+});
+
+it('creates a release without Latest when npm moves on before the write', async () => {
+  const { api, run } = registry();
+  const inspect = api.inspect;
+  const create = vi.spyOn(api, 'create');
+  let reads = 0;
+  api.inspect = async (tag) => {
+    const state = await inspect(tag);
+    if (tag !== REACT) return state;
+    reads += 1;
+    return { ...state, shouldBeLatest: reads === 1 };
+  };
+  expect((await run()).failed).toEqual([]);
+  expect(create).toHaveBeenCalledWith(REACT, false);
+});
+
+it('skips promotion when npm moves on before the write', async () => {
+  const { api, releases, tags, run } = registry();
+  releases.add(REACT);
+  tags.set(REACT, SHA);
+  const inspect = api.inspect;
+  const promote = vi.spyOn(api, 'promote');
+  let reads = 0;
+  api.inspect = async (tag) => {
+    const state = await inspect(tag);
+    if (tag !== REACT) return state;
+    reads += 1;
+    return { ...state, shouldBeLatest: reads === 1 };
+  };
+  expect(await run()).toMatchObject({ skipped: [REACT], failed: [] });
+  expect(promote).not.toHaveBeenCalled();
+});
+
+it('passes when npm and GitHub Latest advance together', async () => {
+  const { api, run } = registry();
+  const inspect = api.inspect;
+  api.inspect = async (tag) => ({
+    ...(await inspect(tag)),
+    latest: tag === REACT,
+    shouldBeLatest: tag === REACT,
+  });
+  expect((await run()).failed).toEqual([]);
 });
 
 it('recovers a partial npm publish on a fresh runner and skips completed releases', async () => {

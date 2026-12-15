@@ -124,7 +124,9 @@ async function run() {
       const [ref, release, latest] = await Promise.all([
         optional(refs.getRef({ ...REPO, ref: `tags/${tag}` })),
         optional(repos.getReleaseByTag({ ...REPO, tag })),
-        shouldBeLatest ? optional(repos.getLatestRelease(REPO)) : undefined,
+        name === REACT && !prerelease
+          ? optional(repos.getLatestRelease(REPO))
+          : undefined,
       ]);
       if (release && (release.draft || release.prerelease !== prerelease)) {
         throw new Error('Unexpected draft or prerelease status');
