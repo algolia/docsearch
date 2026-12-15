@@ -17,7 +17,7 @@
     ".cache",
     "**/*.mdx",
     "**/*.md",
-    "adapters/docusaurus-theme-search-algolia/lib",
-    "!adapters/docusaurus-theme-search-algolia/lib/theme/**/*"
+    "adapters/docusaurus-theme-search-algolia/lib/*",
+    "!adapters/docusaurus-theme-search-algolia/lib/theme"
   ]
 }
