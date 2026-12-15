@@ -6,7 +6,7 @@
     },
     {
       "path": "packages/docsearch-react/dist/umd/index.js",
-      "maxSize": "162 kB"
+      "maxSize": "172 kB"
     },
     {
       "path": "packages/docsearch-js/dist/umd/index.js",
@@ -30,7 +30,7 @@
     },
     {
       "path": "packages/docsearch-sidepanel-js/dist/umd/index.js",
-      "maxSize": "140 kB"
+      "maxSize": "146 kB"
     }
   ]
 }

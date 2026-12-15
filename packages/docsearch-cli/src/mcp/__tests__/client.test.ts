@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   close: vi.fn(),
   connect: vi.fn(),
   listTools: vi.fn(),
+  transport: vi.fn(),
 }));
 
 vi.mock('@modelcontextprotocol/sdk/client/index.js', () => ({
@@ -22,7 +23,11 @@ vi.mock('@modelcontextprotocol/sdk/client/index.js', () => ({
 }));
 
 vi.mock('@modelcontextprotocol/sdk/client/streamableHttp.js', () => ({
-  StreamableHTTPClientTransport: class {},
+  StreamableHTTPClientTransport: class {
+    constructor(...args: unknown[]) {
+      mocks.transport(...args);
+    }
+  },
 }));
 
 beforeEach(() => {
@@ -60,6 +65,19 @@ describe('callDocSearchTool', () => {
       { timeout: 30_000 }
     );
     expect(mocks.close).toHaveBeenCalledOnce();
+  });
+
+  it('only follows same-origin redirects', async () => {
+    await callDocSearchTool({
+      endpoint: 'https://example.com/mcp',
+      toolArguments: {},
+      toolName: 'algolia_docsearch_resolve_docset',
+    });
+
+    expect(mocks.transport).toHaveBeenCalledWith(
+      new URL('https://example.com/mcp'),
+      { redirectPolicy: 'same-origin' }
+    );
   });
 
   it('closes the client when connection fails', async () => {
