@@ -13,6 +13,10 @@ Before merging your PR, you should add a changeset if your change affects any of
 
 All published `@docsearch/*` packages use a single version (fixed versioning). This means when one package is bumped, all packages get the same version.
 
+### Peer dependency ranges
+
+`@docsearch/modal` and `@docsearch/sidepanel` declare `@docsearch/core` as a caret peer range (for example `^5.3.0`). Changesets only updates that range when a release leaves it, so the floor stays put on minor and patch releases. When either package starts using a newer `@docsearch/core` API, raise the peer range floor to the version that introduced it.
+
 ## Releasing
 
 When changesets are present in the `main` branch, the CI will create a "Version Packages" PR that bumps versions and updates changelogs. Merging that PR will trigger the publish workflow.

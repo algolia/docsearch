@@ -206,10 +206,10 @@
       "name": "@docsearch/modal",
       "version": "5.3.0",
       "dependencies": {
-        "@docsearch/core": "5.3.0",
         "@docsearch/react": "5.3.0",
       },
       "devDependencies": {
+        "@docsearch/core": "5.3.0",
         "@testing-library/jest-dom": "6.6.3",
         "@testing-library/react": "16.2.0",
         "tsdown": "catalog:dev",
@@ -217,6 +217,7 @@
         "vitest": "3.0.2",
       },
       "peerDependencies": {
+        "@docsearch/core": "^5.3.0",
         "@types/react": ">= 16.8.0 < 20.0.0",
         "react": ">= 16.8.0 < 20.0.0",
         "react-dom": ">= 16.8.0 < 20.0.0",
@@ -268,11 +269,11 @@
       "name": "@docsearch/sidepanel",
       "version": "5.3.0",
       "dependencies": {
-        "@docsearch/core": "5.3.0",
         "@docsearch/css": "5.3.0",
         "@docsearch/react": "5.3.0",
       },
       "devDependencies": {
+        "@docsearch/core": "5.3.0",
         "@testing-library/jest-dom": "6.6.3",
         "@testing-library/react": "16.2.0",
         "tsdown": "catalog:dev",
@@ -280,6 +281,7 @@
         "vitest": "3.0.2",
       },
       "peerDependencies": {
+        "@docsearch/core": "^5.3.0",
         "@types/react": ">= 16.8.0 < 20.0.0",
         "react": ">= 16.8.0 < 20.0.0",
         "react-dom": ">= 16.8.0 < 20.0.0",

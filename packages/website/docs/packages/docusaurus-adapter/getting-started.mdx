@@ -56,6 +56,12 @@ bun add @docsearch/docusaurus-adapter@^5
 
 Keep `@docusaurus/preset-classic`. Don't add `@docusaurus/theme-search-algolia` as another search integration.
 
+:::caution[Provider error after install]
+
+If your build or browser shows `` `useDocSearch` must be used within the `DocSearch` provider ``, upgrade `@docsearch/docusaurus-adapter` to 5.3.1 or later. Earlier versions can install more than one copy of `@docsearch/core` 5 next to `@docusaurus/preset-classic`.
+
+:::
+
 ## Configure keyword search
 
 Add the adapter to `plugins`. Configure it under `themeConfig.docsearch`:
