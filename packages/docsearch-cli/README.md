@@ -87,6 +87,8 @@ Machine-readable results are written to stdout. Progress and errors are written 
 --json                Print raw MCP results as JSON
 ```
 
+When you use `--endpoint`, pass the final MCP server URL. The CLI rejects redirects to a different origin. It does follow a redirect from HTTP to HTTPS on the same host when both use default ports.
+
 Set [`NO_COLOR`](https://no-color.org/) to disable terminal colors.
 
 ## Development
