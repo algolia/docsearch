@@ -1,4 +1,29 @@
+import type { Page } from '@playwright/test';
+
 import { test, expect, gatherA11yViolations } from './fixtures';
+
+const SIDEPANEL_SELECTOR = '.DocSearch-Sidepanel-Container';
+
+// Reads Chromium's accessibility tree; Playwright's DOM-based ariaSnapshot doesn't account for inert.
+const getAccessibleNames = async (
+  page: Page,
+  selector: string
+): Promise<string[]> => {
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    const { result } = await cdp.send('Runtime.evaluate', {
+      expression: `document.querySelector(${JSON.stringify(selector)})`,
+    });
+    const { nodes } = await cdp.send('Accessibility.queryAXTree', {
+      objectId: result.objectId,
+    });
+    return nodes
+      .filter((node) => !node.ignored)
+      .map((node) => String(node.name?.value ?? ''));
+  } finally {
+    await cdp.detach();
+  }
+};
 
 test.describe('a11y > Modal', () => {
   test.beforeEach(async ({ docSearch }) => {
@@ -100,20 +125,12 @@ test.describe('a11y > Sidepanel', () => {
       const before = page.locator('#panel-beforebegin');
       const after = page.locator('#panel-afterend');
       const prompt = sidepanel.sidepanel.locator('textarea');
-      const panelHandle = await sidepanel.sidepanel.elementHandle();
 
       const expectClosed = async (): Promise<void> => {
         await expect(sidepanel.sidepanel).toBeAttached();
         await expect(sidepanel.sidepanel).not.toHaveClass(/is-open/);
         await expect(sidepanel.sidepanel).toHaveAttribute('inert', '');
-        // Read Chromium's accessibility tree; Playwright 1.49's DOM-based
-        // ariaSnapshot doesn't account for inert.
-        expect(
-          await page.accessibility.snapshot({
-            root: panelHandle!,
-            interestingOnly: false,
-          })
-        ).toBeNull();
+        expect(await getAccessibleNames(page, SIDEPANEL_SELECTOR)).toEqual([]);
         await before.focus();
         await page.keyboard.press('Tab');
         await expect(after).toBeFocused();
@@ -144,12 +161,7 @@ test.describe('a11y > Sidepanel', () => {
       await expect(sidepanel.sidepanel.getByText('My question')).toBeVisible();
       await expect(sidepanel.sidepanel.getByText('Saved answer')).toBeVisible();
       expect(
-        JSON.stringify(
-          await page.accessibility.snapshot({
-            root: panelHandle!,
-            interestingOnly: false,
-          })
-        )
+        (await getAccessibleNames(page, SIDEPANEL_SELECTOR)).join('\n')
       ).toContain('Saved answer');
     });
   }

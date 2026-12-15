@@ -57,7 +57,7 @@ defaults: &defaults
 playwright: &playwright
   working_directory: ~/docsearch
   docker:
-    - image: mcr.microsoft.com/playwright:v1.49.1-noble
+    - image: mcr.microsoft.com/playwright:v1.66.0-noble
       environment:
         ## this enables colors in the output
         TERM: xterm
@@ -210,10 +210,19 @@ jobs:
             git config --global user.email "accounts+algolia-api-client-bot@algolia.com"
             git config --global user.name "algolia-bot"
       - run:
-          name: Release if needed
+          name: Publish to npm
           command: |
-            export NPM_ID_TOKEN="$(circleci run oidc get --claims '{"aud": "npm:registry.npmjs.org"}')"
-            bun run release
+            NPM_ID_TOKEN="$(circleci run oidc get --claims '{"aud": "npm:registry.npmjs.org"}')"
+            export NPM_ID_TOKEN
+            echo 'export NPM_PUBLISH_STARTED=1' >> "$BASH_ENV"
+            bun run release:npm
+      - run:
+          name: Create and verify GitHub releases
+          when: always
+          command: |
+            if [ "${NPM_PUBLISH_STARTED:-}" = 1 ]; then
+              bun run gh:release
+            fi
   test_playwright:
     <<: *playwright
     steps:
