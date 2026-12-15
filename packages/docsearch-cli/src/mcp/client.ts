@@ -22,7 +22,9 @@ export async function callDocSearchTool({
     name: CLI_NAME,
     version: CLI_VERSION,
   });
-  const transport = new StreamableHTTPClientTransport(new URL(endpoint));
+  const transport = new StreamableHTTPClientTransport(new URL(endpoint), {
+    redirectPolicy: 'same-origin',
+  });
 
   try {
     await client.connect(transport);
