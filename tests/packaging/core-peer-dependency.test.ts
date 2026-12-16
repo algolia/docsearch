@@ -5,12 +5,12 @@ import corePackage from '../../packages/docsearch-core/package.json';
 import modalPackage from '../../packages/docsearch-modal/package.json';
 import sidepanelPackage from '../../packages/docsearch-sidepanel/package.json';
 
-type PackageJson = {
+interface PackageJson {
   dependencies?: Record<string, string>;
   devDependencies?: Record<string, string>;
   peerDependencies?: Record<string, string>;
   peerDependenciesMeta?: Record<string, { optional?: boolean }>;
-};
+}
 
 function parseVersion(version: string): number[] {
   return version.split('.').map(Number);
