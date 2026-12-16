@@ -38,7 +38,7 @@ Docusaurus adds search metadata to every page, and the crawler stores it on each
 | Attribute | Value | Example |
 | --- | --- | --- |
 | `language` | The page locale | `en`, `fr`, `pt-BR` |
-| `version` | The docs version name. Only on docs pages. `current` is the unreleased version, and the only version of an unversioned site. | `3.10.2`, `current` |
+| `version` | The docs version name. Only on docs pages. `current` is the version Docusaurus builds from the `docs` folder: unreleased by default, stable if `lastVersion` is `'current'`. It's also the only version of an unversioned site. | `3.10.2`, `current` |
 | `docusaurus_tag` | `docs-<pluginId>-<version>` on docs pages, `default` on other pages like the blog | `docs-default-3.10.2`, `default` |
 
 A few Docusaurus behaviors affect how the agent should read these records:
@@ -76,10 +76,11 @@ The recommended crawler configuration declares these attributes as `filterOnly`,
 Every attribute the tool returns costs tokens on every hit. Under **Retrieved Attributes**, set `attributesToRetrieve` to the attributes the agent reads:
 
 ```json title="attributesToRetrieve"
-["url", "title", "section", "text", "version", "language"]
+["url", "pageUrl", "title", "section", "text", "part", "version", "language"]
 ```
 
 - `text`, `url`, `title`, and `section` are needed to answer and cite.
+- `pageUrl` and `part` let the agent group sections of the same page and order the parts of a split section.
 - `version` lets the agent say which version an answer applies to.
 - `language` lets the agent check the language of a result. Drop it for a single-locale site.
 
@@ -116,9 +117,11 @@ One record = one H2 or H3 section of a page in one language. Long sections are s
 
 ## Fields in results
 - `url`: URL of the section, including its anchor. Use it for citations. English pages have no locale prefix (`https://example.com/docs/...`); other languages have one (`https://example.com/fr/docs/...`).
+- `pageUrl`: URL of the page without an anchor. Records with the same `pageUrl` are sections of one page.
 - `title`: Page title.
 - `section`: Heading of the section. H3 sections start with their H2 heading, like `Swizzling Process › Ejecting`. Empty for the introduction of a page.
 - `text`: Section content as Markdown. This is the source for answers.
+- `part`: Position of a record within a section that was split. Read parts in order.
 - `version`: Docs version of the page, for example `2.1.0`. `current` is the unreleased "Next" version.
 - `language`: Language of the page: `en`, `fr`, or `ja`.
 
@@ -132,7 +135,7 @@ One record = one H2 or H3 section of a page in one language. Long sections are s
 - English is the most complete and up-to-date language. If a non-English search returns nothing useful, search again with `language:en` and answer in the user's language, citing the English page.
 - Translated pages can contain untranslated English text or lag behind the English version. If a translated page and the English page disagree, trust the English page.
 - To restrict results to one docs version, filter on `docusaurus_tag:docs-default-<version>` OR `docusaurus_tag:default`, so blog pages stay in the results.
-- Results without a version filter can mix versions. Prefer the latest stable release, and avoid `current` unless the user asks about unreleased features.
+- Results without a version filter can mix versions. Prefer the latest stable release (`2.1.0`), and avoid `current` unless the user asks about unreleased features.
 
 ## Reading `text`
 - Links are absolute. Cite them as they are.
@@ -144,6 +147,7 @@ One record = one H2 or H3 section of a page in one language. Long sections are s
 Adapt the template to your site:
 
 - **Single locale:** Remove `language` from the fields, the facet values, and the filtering rules.
+- **`current` is the stable version:** Check `lastVersion` in your docs configuration. If it's `'current'`, `current` is the latest stable release. Replace the "unreleased" wording in `version`, the facet values, and the last filtering rule, and name the older versions as the ones to avoid unless the user asks for them.
 - **Unversioned docs:** Remove the version rules. All docs pages have the version `current`.
 - **Several docs instances:** List each `docusaurus_tag` prefix, like `docs-default-` and `docs-community-`, and say what each instance covers.
 - **Default `helpers.markdown()` output:** If you didn't apply the recommended crawler settings, describe the raw output under "Reading `text`" instead. Titles end with ` | <site title>`, headings include their anchor (`## Installation[​](#installation)`), links are relative (`/docs/...`), and tab labels appear as a list before one code block per tab. Check a few long records for other content the crawler flattened.

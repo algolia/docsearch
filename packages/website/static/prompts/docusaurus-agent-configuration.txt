@@ -29,7 +29,7 @@ Prefer the Algolia CLI. Fall back to the REST API.
 From `docusaurus.config.{js,mjs,ts}`, `versions.json`, and any `*_versions.json`, find:
 - The site `title` and `url`.
 - `i18n.defaultLocale` and `i18n.locales`.
-- Each docs plugin instance (preset `docs` and any `@docusaurus/plugin-content-docs`), its `id` (`default` if unset), and its versions.
+- Each docs plugin instance (preset `docs` and any `@docusaurus/plugin-content-docs`), its `id` (`default` if unset), its versions, and its `lastVersion` and version labels. If `lastVersion` is `'current'`, `current` is the latest stable release, not the unreleased version.
 - From `themeConfig.docsearch` (or `themeConfig.algolia`): `appId`, `askAi.agentId`, and `askAi.indices`.
 - A support channel, such as GitHub Discussions or Discord, in the navbar or footer.
 
@@ -73,6 +73,7 @@ Draft these values from the templates at the end of these instructions:
 - `instructions`: the agent prompt template. Replace "Example" with the product name and adjust the topics. If a support channel exists, add it to the "nothing relevant exists" reply.
 - `description` of the Markdown index entry: the index description template, adapted to the site name, URL, locales, version pattern, `docusaurus_tag` prefixes, and record format. Then:
   - For a single-locale site, remove `language` from the fields, facet values, and filtering rules.
+  - If `lastVersion` is `'current'`, `current` is the latest stable release. Replace the "unreleased" and "Next" wording in the `version` field, the facet values, and the last filtering rule, and name the older versions as the ones to avoid unless I ask for them.
   - For unversioned docs, remove the version rules.
   - For several docs instances, list each `docusaurus_tag` prefix and what it covers.
   - For raw `helpers.markdown()` output, describe that format under "Reading `text`".
@@ -84,7 +85,7 @@ Draft these values from the templates at the end of these instructions:
     "facets": { "exposed": false, "default": ["language", "version", "docusaurus_tag"] },
     "attributesToRetrieve": {
       "exposed": false,
-      "default": ["url", "title", "section", "text", "version", "language"]
+      "default": ["url", "pageUrl", "title", "section", "text", "part", "version", "language"]
     },
     "hitsPerPage": { "exposed": false, "default": 4 }
   }
@@ -194,9 +195,11 @@ One record = one H2 or H3 section of a page in one language. Long sections are s
 
 ## Fields in results
 - `url`: URL of the section, including its anchor. Use it for citations. English pages have no locale prefix (`https://example.com/docs/...`); other languages have one (`https://example.com/fr/docs/...`).
+- `pageUrl`: URL of the page without an anchor. Records with the same `pageUrl` are sections of one page.
 - `title`: Page title.
 - `section`: Heading of the section. H3 sections start with their H2 heading, like `Swizzling Process › Ejecting`. Empty for the introduction of a page.
 - `text`: Section content as Markdown. This is the source for answers.
+- `part`: Position of a record within a section that was split. Read parts in order.
 - `version`: Docs version of the page, for example `2.1.0`. `current` is the unreleased "Next" version.
 - `language`: Language of the page: `en`, `fr`, or `ja`.
 
@@ -210,7 +213,7 @@ One record = one H2 or H3 section of a page in one language. Long sections are s
 - English is the most complete and up-to-date language. If a non-English search returns nothing useful, search again with `language:en` and answer in the user's language, citing the English page.
 - Translated pages can contain untranslated English text or lag behind the English version. If a translated page and the English page disagree, trust the English page.
 - To restrict results to one docs version, filter on `docusaurus_tag:docs-default-<version>` OR `docusaurus_tag:default`, so blog pages stay in the results.
-- Results without a version filter can mix versions. Prefer the latest stable release, and avoid `current` unless the user asks about unreleased features.
+- Results without a version filter can mix versions. Prefer the latest stable release (`2.1.0`), and avoid `current` unless the user asks about unreleased features.
 
 ## Reading `text`
 - Links are absolute. Cite them as they are.

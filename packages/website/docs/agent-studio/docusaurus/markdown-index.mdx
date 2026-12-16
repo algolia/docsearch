@@ -38,7 +38,7 @@ Smaller records also mean the agent uses fewer tokens for each search hit.
 
 If your site adds anchor links inside headings, read the heading IDs first, then remove those links so they don't appear in the text.
 
-An H2 followed directly by an H3 creates a section that contains only its heading. Match each section to its heading ID before you drop those empty sections, so the anchors stay paired with the right sections.
+An H2 followed directly by an H3 creates a section that contains only its heading. Match each section to its heading ID before you drop those empty sections, so the anchors stay paired with the right sections. Keep the introduction before the first heading when it has any content, and give sections whose heading has no ID a unique `objectID`, so records never collide.
 
 ## Labeled tab panels
 
@@ -112,10 +112,10 @@ new Crawler({
           $(`${root} h1`).first().text().trim() ||
           $('head > title').text().split(' | ')[0].trim();
 
-        // Collect heading anchors before removing the anchor links from headings.
+        // Collect heading anchors (empty when a heading has no id) before removing the anchor links.
         const sectionIds = $(root)
-          .find('h2[id], h3[id]')
-          .map((_, heading) => $(heading).attr('id'))
+          .find('h2, h3')
+          .map((_, heading) => $(heading).attr('id') || '')
           .get();
 
         $('.hash-link').remove();
@@ -200,22 +200,27 @@ new Crawler({
           sections[sections.length - 1].lines.push(line);
         });
 
-        // Pair sections with anchors before dropping heading-only sections, then build records.
+        // Pair sections with anchors before dropping empty sections, then build records.
         const hasAnchors = sectionIds.length === sections.length - 1;
 
         return sections
           .map(({ heading, lines }, index) => ({
             heading,
+            index,
             text: lines.join('\n').trim(),
-            anchor: hasAnchors && index > 0 ? sectionIds[index - 1] : null,
+            anchor: hasAnchors && index > 0 ? sectionIds[index - 1] : '',
           }))
-          .filter(({ text }) => text.split('\n').filter((line) => line.trim()).length > 1)
-          .flatMap(({ heading, text, anchor }) => {
+          .filter(({ heading, text }) => {
+            const contentLines = text.split('\n').filter((line) => line.trim()).length;
+            return heading === null ? contentLines > 0 : contentLines > 1;
+          })
+          .flatMap(({ heading, index, text, anchor }) => {
             const sectionUrl = anchor ? `${pageUrl}#${anchor}` : pageUrl;
+            const objectID = anchor || index === 0 ? sectionUrl : `${pageUrl}#section-${index}`;
             return helpers.splitTextIntoRecords({
               text,
               baseRecord: {
-                objectID: sectionUrl,
+                objectID,
                 url: sectionUrl,
                 pageUrl,
                 title,
