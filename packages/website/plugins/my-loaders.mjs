@@ -10,6 +10,10 @@ export default function () {
               exclude: /\.(mdx?)$/i,
               use: ['file-loader', { loader: 'image-webpack-loader' }],
             },
+            {
+              resourceQuery: /raw/,
+              type: 'asset/source',
+            },
           ],
         },
       };

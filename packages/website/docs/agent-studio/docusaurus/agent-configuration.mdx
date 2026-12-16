@@ -3,9 +3,18 @@ title: Configuring your agent
 description: Configure the search tool, index description, and prompts of an Agent Studio agent that answers from your Docusaurus documentation.
 ---
 
+import CopyAgentPrompt from '@site/src/components/mdx/copy-agent-prompt';
+import agentPrompt from '@site/static/prompts/docusaurus-agent-configuration.txt?raw';
+
+{/* The templates on this page are copied into static/prompts/docusaurus-agent-configuration.txt. Update both when you change a template. */}
+
 An Agent Studio agent answers questions by searching your Algolia index, then writing an answer from the records it finds. Answer quality depends less on the model than on what you tell it: which index to search, how to filter it, how to read its records, and how to answer.
 
 This guide uses the metadata Docusaurus adds to every page, so the agent can filter by language and version, and cite the right page. It assumes you [built a Markdown index][1] with the recommended crawler configuration.
+
+<CopyAgentPrompt prompt={agentPrompt} href="/prompts/docusaurus-agent-configuration.txt">
+  Copy instructions that let a coding agent, like Claude Code or Cursor, apply this guide to your agent. The agent reads your Docusaurus configuration, checks your index, and shows you every change before applying it.
+</CopyAgentPrompt>
 
 ## Choose the right index
 
