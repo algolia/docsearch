@@ -76,7 +76,7 @@ Add the attributes an agent can filter on and declare them in `attributesForFace
 
 Exclude tag pages, paginated blog lists, archives, author pages, and search pages from the Markdown action. Each piece of content is then indexed once, on its own page.
 
-Add them as negated patterns, starting with `!`, in the action's `pathsToMatch` rather than in the global `exclusionPatterns`. Your keyword search action usually runs in the same crawler, and `exclusionPatterns` would remove these pages from its index too.
+Add them as negated patterns, starting with `!`, in the action's `pathsToMatch` rather than in the global `exclusionPatterns`. On a multilingual site, locale pages have a prefix such as `/fr/`, so use `**` for the blog and tag patterns, and list your locales in the search pattern. Your keyword search action usually runs in the same crawler, and `exclusionPatterns` would remove these pages from its index too.
 
 ## Full example
 
@@ -93,10 +93,11 @@ new Crawler({
       pathsToMatch: [
         'https://example.com/**',
         '!https://example.com/search**',
+        '!https://example.com/{fr,ja}/search**',
         '!https://example.com/**/tags/**',
-        '!https://example.com/blog/page/**',
-        '!https://example.com/blog/archive',
-        '!https://example.com/blog/authors/**',
+        '!https://example.com/**/blog/page/**',
+        '!https://example.com/**/blog/archive',
+        '!https://example.com/**/blog/authors/**',
       ],
       recordExtractor: ({ $, url, helpers }) => {
         // Use the narrowest element that wraps the page content.
@@ -126,15 +127,22 @@ new Crawler({
           $(el).attr(attr, new URL($(el).attr(attr), url.href).href);
         });
 
-        // Start each tab panel with its tab label, then drop the tab buttons.
+        // Start each tab panel with its tab label, then drop the tab buttons. Nested tabs only label their own panels.
         $('[role="tablist"]').each((_, tabList) => {
           const labels = $(tabList)
             .find('[role="tab"]')
             .map((_, tab) => $(tab).text().trim())
             .get();
-          $(tabList)
-            .parent()
+          const container = $(tabList).parent()[0];
+          $(container)
             .find('[role="tabpanel"]')
+            .filter(
+              (_, panel) =>
+                $(panel)
+                  .parents()
+                  .filter((_, el) => $(el).children('[role="tablist"]').length > 0)
+                  .first()[0] === container,
+            )
             .each((index, panel) => {
               $(panel).prepend(`<p><strong>${labels[index] || ''}</strong></p>`);
             });
