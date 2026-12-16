@@ -129,12 +129,11 @@ new Crawler({
 
         // Start each tab panel with its tab label, then drop the tab buttons. Nested tabs only label their own panels.
         $('[role="tablist"]').each((_, tabList) => {
-          const labels = $(tabList)
-            .find('[role="tab"]')
-            .map((_, tab) => $(tab).text().trim())
-            .get();
+          const tabs = $(tabList).find('[role="tab"]');
+          const labels = tabs.map((_, tab) => $(tab).text().trim()).get();
+          const selectedLabel = tabs.filter('[aria-selected="true"]').first().text().trim();
           const container = $(tabList).parent()[0];
-          $(container)
+          const panels = $(container)
             .find('[role="tabpanel"]')
             .filter(
               (_, panel) =>
@@ -142,10 +141,13 @@ new Crawler({
                   .parents()
                   .filter((_, el) => $(el).children('[role="tablist"]').length > 0)
                   .first()[0] === container,
-            )
-            .each((index, panel) => {
-              $(panel).prepend(`<p><strong>${labels[index] || ''}</strong></p>`);
-            });
+            );
+          // Lazy tabs render only the selected panel, so label it with the selected tab.
+          const isLazy = panels.length !== labels.length;
+          panels.each((index, panel) => {
+            const label = isLazy ? selectedLabel : labels[index];
+            $(panel).prepend(`<p><strong>${label || ''}</strong></p>`);
+          });
           $(tabList).remove();
         });
 

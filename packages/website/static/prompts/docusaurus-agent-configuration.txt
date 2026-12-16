@@ -20,7 +20,7 @@ Prefer the Algolia CLI. Fall back to the REST API.
    - Add `-o json` to every command that supports it. Exit code `4` means an authentication problem: run `algolia auth status` and tell me.
    - Pass `--application-id {APP_ID}` to every command, with the `appId` from step 2. Never rely on the CLI's default application.
 3. If you use the REST API:
-   - Read credentials from `ALGOLIA_APPLICATION_ID` and `ALGOLIA_API_KEY`. Use a key with only the `search`, `browse`, and `settings` ACLs for steps 2 to 5. Before step 6, ask me to export a key with `editSettings`, and use it only for the update. If these variables aren't set, ask me to export them. Never ask me to paste a key into the chat.
+   - Read credentials from `ALGOLIA_APPLICATION_ID` and `ALGOLIA_API_KEY`. Use a key with only the `search`, `browse`, and `settings` ACLs for steps 2 and 3. Agent Studio reads and updates need the `editSettings` ACL, so before step 4, ask me to export a key with `editSettings`, and use it only for the Agent Studio reads, the update, the verification reads, and publishing if I approve it. If these variables aren't set, ask me to export them. Never ask me to paste a key into the chat.
    - Use `ALGOLIA_APPLICATION_ID` as `{APP_ID}`, and check that it matches the `appId` from step 2. If it doesn't, stop and tell me.
    - Base URL: `https://{APP_ID}.algolia.net`. Headers: `x-algolia-application-id` and `x-algolia-api-key`. Agent Studio paths start with `/agent-studio/1/`.
 
