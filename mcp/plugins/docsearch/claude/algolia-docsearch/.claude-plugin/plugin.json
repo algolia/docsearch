@@ -4,5 +4,11 @@
   "version": "1.0.0",
   "author": {
     "name": "Algolia"
-  }
+  },
+  "privacyPolicyUrl": "https://www.algolia.com/policies/privacy",
+  "supportUrl": "https://support.algolia.com/",
+  "homepage": "https://docsearch.algolia.com/",
+  "repository": "https://github.com/algolia/docsearch",
+  "documentationUrl": "https://docsearch.algolia.com/docs/mcp/overview/",
+  "termsOfServiceUrl": "https://www.algolia.com/policies/terms"
 }
