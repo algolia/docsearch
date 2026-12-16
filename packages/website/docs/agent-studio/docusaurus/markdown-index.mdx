@@ -1,0 +1,290 @@
+---
+title: Configuring your crawler
+description: Configure the Algolia Crawler to produce focused Markdown records that an Agent Studio agent can search and cite.
+---
+
+The [`helpers.markdown()`][1] crawler helper turns your pages into Markdown records that AI agents can read. Fine-tune the output with the settings on this page to give your agent:
+
+- Records that contain only page content
+- Links that work wherever the agent quotes them
+- Focused, section-level records with a deep link to each section
+- Tab panels, admonitions, and collapsible sections marked with their label, type, or summary
+- Code examples it can quote exactly
+- Titles without the site name
+- Attributes it can filter on, such as language and version
+- Each piece of content indexed once
+
+Most of these settings run in the [`recordExtractor`][2]. They change the page's DOM with Cheerio (`$`) before `helpers.markdown()` converts it.
+
+## Content selector
+
+Point `helpers.markdown()` at the narrowest element that wraps the page content. Records then contain the page's text and examples without navigation, breadcrumbs, version badges, tables of contents, edit links, or previous and next links. Search results stay focused on content that answers the question.
+
+If the content element includes page chrome, remove those elements first with `$(selector).remove()`.
+
+## Absolute links
+
+Resolve every `href` and `src` against the page URL before conversion. Links in records then point to full URLs, such as `https://example.com/docs/installation`, so the agent can quote them anywhere.
+
+## Section-level records
+
+Split the Markdown at each H2 and H3 heading, then run `helpers.splitTextIntoRecords()` on each section. This keeps long sections under your plan's record size limit. Each record gets:
+
+- A `url` that points to the section anchor, such as `https://example.com/docs/swizzling#ejecting`, so the agent links to the exact section.
+- A `section` attribute with the heading text, which search can match against. H3 sections start with their H2 heading as a breadcrumb, such as `Swizzling Process › Ejecting`.
+- A `pageUrl` attribute that groups the sections of a page.
+
+Smaller records also mean the agent uses fewer tokens for each search hit.
+
+If your site adds anchor links inside headings, read the heading IDs first, then remove those links so they don't appear in the text.
+
+An H2 followed directly by an H3 creates a section that contains only its heading. Match each section to its heading ID before you drop those empty sections, so the anchors stay paired with the right sections.
+
+## Labeled tab panels
+
+For each tab list, add the tab label as a bold paragraph at the start of its panel, then remove the tab buttons. Each code block or set of instructions then sits under its label, such as **npm** or **Yarn**. The ARIA roles `tablist`, `tab`, and `tabpanel` work as selectors on most frameworks.
+
+## Labeled admonitions
+
+Replace each admonition with a blockquote that starts with its type in bold, such as `> **Note**`. If the admonition has a custom title, add it after the type, such as `> **Tip: Removing Unneeded Swizzled Components**`. The agent can then see where a callout starts and ends, and how important it is.
+
+Read the type from the admonition's class, such as `theme-admonition-tip`, rather than its heading. A custom title replaces the type in the heading.
+
+## Collapsible sections
+
+Replace each `<details>` element with a plain block that starts with its summary as a bold paragraph. The Markdown conversion doesn't treat `<summary>` as a block, so without this step the summary runs into the content that follows, like `Why is it called swizzling?The name comes from…`.
+
+## Clean code blocks
+
+Rebuild each code block from the text of its line elements, joined with `\n`. Syntax highlighters such as Prism and Shiki wrap each line in an element. Without this step, the conversion adds a blank line between every line. Keep the block's language class so the code fence keeps its language tag.
+
+If a code block has a filename title, place it before the block as `File: docusaurus.config.js`.
+
+## Page titles from `h1`
+
+Use the page's `h1` as the `title` attribute, and fall back to `<title>` with the site name removed. Titles then read cleanly in citations, like `Using Plugins` instead of `Using Plugins | Docusaurus`.
+
+## Metadata attributes
+
+Add the attributes an agent can filter on and declare them in `attributesForFaceting`. Read the values from the `docsearch:*` meta tags that Docusaurus adds to every page instead of guessing them from the URL:
+
+- `language`: the page locale, from `docsearch:language`.
+- `version`: the docs version, from `docsearch:version`. Only docs pages have one.
+- `docusaurus_tag`: the docs instance and version, from `docsearch:docusaurus_tag`. Non-docs pages, like the blog, use `default`.
+
+## Excluded listing pages
+
+Exclude tag pages, paginated blog lists, archives, author pages, and search pages from the Markdown action. Each piece of content is then indexed once, on its own page.
+
+Add them as negated patterns, starting with `!`, in the action's `pathsToMatch` rather than in the global `exclusionPatterns`. Your keyword search action usually runs in the same crawler, and `exclusionPatterns` would remove these pages from its index too.
+
+## Full example
+
+This crawler configuration applies every setting on this page to a Docusaurus site. Add the action next to your existing DocSearch action, and add the index settings to `initialIndexSettings`. Replace `example.com` and `example-markdown` with your own domain and index name.
+
+```js title="crawler.config.js"
+new Crawler({
+  // appId, apiKey, startUrls, sitemaps...
+  actions: [
+    // Your existing DocSearch keyword action...
+    {
+      indexName: 'example-markdown',
+      // Skip listing pages for this action only, so each piece of content is indexed once.
+      pathsToMatch: [
+        'https://example.com/**',
+        '!https://example.com/search**',
+        '!https://example.com/**/tags/**',
+        '!https://example.com/blog/page/**',
+        '!https://example.com/blog/archive',
+        '!https://example.com/blog/authors/**',
+      ],
+      recordExtractor: ({ $, url, helpers }) => {
+        // Use the narrowest element that wraps the page content.
+        const pageUrl = url.origin + url.pathname;
+        const root = $('.markdown').length ? '.markdown' : 'main';
+
+        // Read Docusaurus metadata from the docsearch:* meta tags.
+        const meta = (name) => $(`meta[name="docsearch:${name}"]`).attr('content');
+        const toList = (value) => (value ? value.split(',') : []);
+
+        // Prefer the h1 so titles don't include the site name.
+        const title =
+          $(`${root} h1`).first().text().trim() ||
+          $('head > title').text().split(' | ')[0].trim();
+
+        // Collect heading anchors before removing the anchor links from headings.
+        const sectionIds = $(root)
+          .find('h2[id], h3[id]')
+          .map((_, heading) => $(heading).attr('id'))
+          .get();
+
+        $('.hash-link').remove();
+
+        // Make every link and image URL absolute.
+        $('a[href], img[src]').each((_, el) => {
+          const attr = el.tagName === 'img' ? 'src' : 'href';
+          $(el).attr(attr, new URL($(el).attr(attr), url.href).href);
+        });
+
+        // Start each tab panel with its tab label, then drop the tab buttons.
+        $('[role="tablist"]').each((_, tabList) => {
+          const labels = $(tabList)
+            .find('[role="tab"]')
+            .map((_, tab) => $(tab).text().trim())
+            .get();
+          $(tabList)
+            .parent()
+            .find('[role="tabpanel"]')
+            .each((index, panel) => {
+              $(panel).prepend(`<p><strong>${labels[index] || ''}</strong></p>`);
+            });
+          $(tabList).remove();
+        });
+
+        // Put each collapsible summary on its own bold line.
+        $('details').each((_, details) => {
+          const summary = $(details).children('summary').first().html() || '';
+          const body = $.html($(details).children().not('summary'));
+          $(details).replaceWith(`<div><p><strong>${summary}</strong></p>${body}</div>`);
+        });
+
+        // Turn admonitions into blockquotes labeled with their type and title.
+        $('.theme-admonition').each((_, admonition) => {
+          const typeMatch = ($(admonition).attr('class') || '').match(/theme-admonition-(\w+)/);
+          const type = typeMatch ? typeMatch[1] : 'note';
+          const label = type[0].toUpperCase() + type.slice(1);
+          const heading = $(admonition).find('[class*="admonitionHeading"]').text().trim();
+          const title = !heading || heading.toLowerCase() === type ? label : `${label}: ${heading}`;
+          const body = $(admonition).find('[class*="admonitionContent"]').html() || '';
+          $(admonition).replaceWith(
+            `<blockquote><p><strong>${title}</strong></p>${body}</blockquote>`,
+          );
+        });
+
+        // Move code block filenames to a "File:" line before the block.
+        $('.theme-code-block').each((_, block) => {
+          const fileTitle = $(block).find('[class*="codeBlockTitle"]');
+          if (fileTitle.length) {
+            $(block).before(`<p>File: <code>${fileTitle.text().trim()}</code></p>`);
+            fileTitle.remove();
+          }
+        });
+
+        // Rebuild highlighted code from its lines to avoid blank lines between them.
+        $('pre').each((_, pre) => {
+          const lines = $(pre).find('.token-line, .line');
+          if (lines.length) {
+            const code = lines.map((_, line) => $(line).text()).get().join('\n');
+            $(pre).find('code').text(code);
+          }
+        });
+
+        // Convert the cleaned-up content to Markdown.
+        const markdown = helpers.markdown(root);
+        if (markdown === '') return [];
+
+        // Split at H2 and H3 headings outside code fences, prefixing H3s with their H2.
+        const sections = [{ heading: null, lines: [] }];
+        let inFence = false;
+        let parentHeading = null;
+        markdown.split('\n').forEach((line) => {
+          if (line.startsWith('```')) inFence = !inFence;
+          const match = !inFence && line.match(/^(#{2,3}) (.+)/);
+          if (match) {
+            const text = match[2].trim();
+            if (match[1] === '##') parentHeading = text;
+            const heading =
+              match[1] === '##' ? text : [parentHeading, text].filter(Boolean).join(' › ');
+            sections.push({ heading, lines: [] });
+          }
+          sections[sections.length - 1].lines.push(line);
+        });
+
+        // Pair sections with anchors before dropping heading-only sections, then build records.
+        const hasAnchors = sectionIds.length === sections.length - 1;
+
+        return sections
+          .map(({ heading, lines }, index) => ({
+            heading,
+            text: lines.join('\n').trim(),
+            anchor: hasAnchors && index > 0 ? sectionIds[index - 1] : null,
+          }))
+          .filter(({ text }) => text.split('\n').filter((line) => line.trim()).length > 1)
+          .flatMap(({ heading, text, anchor }) => {
+            const sectionUrl = anchor ? `${pageUrl}#${anchor}` : pageUrl;
+            return helpers.splitTextIntoRecords({
+              text,
+              baseRecord: {
+                objectID: sectionUrl,
+                url: sectionUrl,
+                pageUrl,
+                title,
+                section: heading,
+                language: meta('language') || $('html').attr('lang') || 'en',
+                version: toList(meta('version')),
+                docusaurus_tag: toList(meta('docusaurus_tag')),
+              },
+              maxRecordBytes: 20000,
+              orderingAttributeName: 'part',
+            });
+          });
+      },
+    },
+  ],
+  // Search titles and sections first, and allow filtering on Docusaurus metadata.
+  initialIndexSettings: {
+    'example-markdown': {
+      searchableAttributes: ['title', 'section', 'unordered(text)'],
+      attributesForFaceting: [
+        'filterOnly(language)',
+        'filterOnly(version)',
+        'filterOnly(docusaurus_tag)',
+      ],
+      attributeForDistinct: 'pageUrl',
+      distinct: 2,
+      ignorePlurals: true,
+      removeStopWords: false,
+      typoTolerance: false,
+    },
+  },
+});
+```
+
+The example uses these settings:
+
+- **`maxRecordBytes: 20000`:** Records are already split by section, so a small limit keeps each search hit compact. Keep it under your plan's maximum record size.
+- **`distinct: 2` with `attributeForDistinct: 'pageUrl'`:** Returns up to two sections per page, so results cover more pages.
+- **`filterOnly(...)`:** Lets the agent filter on these attributes without the index computing facet counts.
+
+### Other frameworks
+
+The settings on this page work for other documentation frameworks too. Replace the Docusaurus selectors with your framework's equivalents:
+
+| Setting | Docusaurus | What to look for elsewhere |
+| --- | --- | --- |
+| Content selector | `.markdown`, falling back to `main` | The element that wraps the rendered Markdown |
+| Heading anchor links | `.hash-link` | `a` elements inside headings, often `.header-anchor` |
+| Tabs | `[role="tablist"]`, `[role="tabpanel"]` | Usually the same ARIA roles |
+| Admonitions | `.theme-admonition`, type from `theme-admonition-<type>` | Callout containers, often `.custom-block` or `aside` |
+| Collapsible sections | `details` | Usually the same `details` element |
+| Code lines | `.token-line` (Prism) | `.line` (Shiki) |
+| Metadata | `docsearch:*` meta tags | The framework's search meta tags |
+
+## Check the output
+
+Run a few representative pages through the Crawler's URL tester before you publish. Pick pages with tabs, admonitions, code blocks, and long sections. Check that:
+
+- `text` starts at the page heading and contains only page content.
+- Every link in `text` is absolute.
+- Each record's `url` opens the matching section.
+- Code blocks keep their original line breaks, and each tab panel starts with its label.
+- Admonitions start with their type, and collapsible summaries sit on their own line.
+- Every page has `language` set, and every docs page has `version` and `docusaurus_tag` set.
+
+## Next steps
+
+To set up an agent that searches this index, see [Configuring your agent][3].
+
+[1]: https://www.algolia.com/doc/guides/algolia-ai/askai/guides/markdown-indexing
+[2]: https://www.algolia.com/doc/tools/crawler/apis/configuration/actions/#parameter-param-recordextractor
+[3]: /docs/agent-studio/docusaurus/agent-configuration

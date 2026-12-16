@@ -97,6 +97,15 @@ export default {
       label: 'Agent Studio',
       items: [
         'agent-studio/getting-started',
+        {
+          type: 'category',
+          label: 'Docusaurus',
+          link: { type: 'doc', id: 'agent-studio/docusaurus/overview' },
+          items: [
+            'agent-studio/docusaurus/markdown-index',
+            'agent-studio/docusaurus/agent-configuration',
+          ],
+        },
         'agent-studio/migrate-to-agent-studio',
         'agent-studio/dynamic-indices',
         'agent-studio/tools',
