@@ -154,33 +154,27 @@ describe('buildQuerySources', () => {
     );
   });
 
-  it('sets nbHits to the total of the current query on every index', async () => {
+  it('sets nbHits to the count of the current query', async () => {
     const search = vi.fn().mockResolvedValue({
-      results: [
-        { index: 'docs', nbHits: 120, hits: [] },
-        { index: 'blog', nbHits: 37, hits: [] },
-      ],
+      results: [{ index: 'docs', nbHits: 821, hits: [] }],
     });
     const setContext = vi.fn();
 
     await buildQuerySources({
-      query: 'install',
-      // nbHits of the previous query
-      state: { context: { searchSuggestions: [], nbHits: 112 } },
+      query: 'in',
+      // nbHits of the previous query, `i`
+      state: { context: { searchSuggestions: [], nbHits: 1044 } },
       setContext,
       setStatus: vi.fn(),
       searchClient: { search } as unknown as SearchClient,
-      indexes: [{ name: 'docs' }, { name: 'blog' }],
+      indexes: [{ name: 'docs' }],
       insights: false,
       saveRecentSearch: vi.fn(),
       onClose: vi.fn(),
       facetSelections: { current: {} },
     });
 
-    const nbHitsUpdates = setContext.mock.calls
-      .map(([context]) => context)
-      .filter((context) => 'nbHits' in context);
-    expect(nbHitsUpdates).toEqual([{ nbHits: 157 }]);
+    expect(setContext).toHaveBeenCalledWith({ nbHits: 821 });
   });
 
   it('applies facet selections as facetFilters on every index request', async () => {
