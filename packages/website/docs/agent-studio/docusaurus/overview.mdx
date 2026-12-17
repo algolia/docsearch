@@ -1,0 +1,27 @@
+---
+title: Use Agent Studio with Docusaurus
+description: Set up a Markdown index and an Agent Studio agent that answer questions from your Docusaurus documentation.
+---
+
+Ask AI answers are only as good as what your agent can find and how well it reads it. Docusaurus already adds language and version metadata to every page, so you can build an index and an agent that use it to filter results and cite the right page.
+
+## How the parts fit together
+
+- **The Algolia Crawler** turns your pages into Markdown records with `language`, `version`, and `docusaurus_tag` attributes.
+- **Your Agent Studio agent** searches that index, guided by its index description and prompts, then writes an answer from the records it finds.
+- **The Docusaurus adapter** sends the user's question to the agent from your site's search modal or Sidepanel.
+
+## Before you begin
+
+- [Create an agent and add it to your site][1].
+- [Install the Docusaurus adapter][2].
+
+## Next steps
+
+1. [Configuring your crawler][3]: build a Markdown index with focused, section-level records.
+2. [Configuring your agent][4]: set up the search tool, index description, prompts, and tests.
+
+[1]: /docs/agent-studio/getting-started
+[2]: /docs/packages/docusaurus-adapter/getting-started
+[3]: /docs/agent-studio/docusaurus/markdown-index
+[4]: /docs/agent-studio/docusaurus/agent-configuration
