@@ -225,6 +225,99 @@ Default to the latest stable version unless the user names one. If behavior diff
 
 If you have a support channel, like GitHub Discussions or Discord, add it to the "nothing relevant exists" reply so users have somewhere to go next.
 
+## Filter by language and version
+
+:::caution
+
+Docusaurus `contextualSearch` filters don't currently work with Agent Studio when `askAi` only sets an agent ID. Ask AI requests then don't include the visitor's language or docs version, so answers can come from any locale or version. Use one of the following workarounds until a fix is available.
+
+:::
+
+With `contextualSearch: true`, Docusaurus adds `language` and `docusaurus_tag` filters to keyword search as `facetFilters`. Agent Studio search parameters are keyed by index name. When `askAi` only sets an agent ID, the theme has no index name to attach the filters to, and sends none.
+
+### Filter in the request
+
+Use this workaround when a wrong-version answer isn't acceptable. The filters are part of every search request, so the agent can't skip them.
+
+Before you start:
+
+- Add `language` and `docusaurus_tag` to `attributesForFaceting` in your index settings. `filterOnly(...)` is enough. The [recommended crawler configuration][1] already declares them.
+- Set the agent's Algolia Search tool to `mode: "dynamic"`. If its index list is empty, also enable `allowUnlistedIndices`. See [dynamic indices][3].
+
+List the index in `askAi.indices`, and add fixed conditions in `askAi.searchParameters[index].filters`:
+
+```js title="docusaurus.config.mjs"
+const locale = process.env.DOCUSAURUS_CURRENT_LOCALE ?? 'en';
+
+export default {
+  // ...
+  themeConfig: {
+    algolia: {
+      appId: 'YOUR_APPLICATION_ID',
+      apiKey: 'YOUR_SEARCH_API_KEY',
+      indexName: 'YOUR_INDEX_NAME',
+      askAi: {
+        agentId: 'YOUR_AGENT_ID',
+        indices: ['YOUR_MARKDOWN_INDEX'],
+        searchParameters: {
+          YOUR_MARKDOWN_INDEX: {
+            filters: `language:${locale} AND (docusaurus_tag:default OR docusaurus_tag:docs-default-3.10.2)`,
+          },
+        },
+      },
+    },
+  },
+};
+```
+
+Docusaurus sets `DOCUSAURUS_CURRENT_LOCALE` while it builds each locale, so each locale gets its own language filter. If you keep one Markdown index per locale, use the locale in the index name instead, like `` `docs_markdown_${locale}` ``.
+
+These values are fixed when you build the site:
+
+- They don't follow the page the visitor is on. A visitor reading an older docs version still gets answers from the version in the filter.
+- Update the version in the filter with each release.
+
+When the request already filters on `language`, or on the version through `docusaurus_tag` or `version`, remove the matching rules from the "Filtering" section of the [index description](#write-the-index-description). Otherwise the agent can add a conflicting filter, such as `language:en` on a `fr` request, and find nothing.
+
+#### With `@docsearch/docusaurus-adapter`
+
+Under `themeConfig.docsearch`, listing the Markdown index in `askAi.indices` is enough. The adapter converts the contextual filters and adds them to that index's `filters`:
+
+```js title="docusaurus.config.mjs"
+export default {
+  // ...
+  themeConfig: {
+    docsearch: {
+      appId: 'YOUR_APPLICATION_ID',
+      apiKey: 'YOUR_SEARCH_API_KEY',
+      indices: ['YOUR_INDEX_NAME'],
+      askAi: {
+        agentId: 'YOUR_AGENT_ID',
+        indices: ['YOUR_MARKDOWN_INDEX'],
+      },
+    },
+  },
+};
+```
+
+These filters follow the page the visitor is on, so you don't need fixed values or updates at each release. If you also set `filters` for the index in `askAi.searchParameters`, the adapter combines them with the contextual filters using AND. The prerequisites and the index description advice above still apply. See [Contextual search][4] in the adapter reference.
+
+### Guide the agent
+
+Use this workaround when answers should follow the visitor's language without changing your site configuration. The agent picks its own filters, based on the rules you give it:
+
+- The "Filtering" section of the [index description template](#write-the-index-description) tells the agent to filter on the user's language and prefer the latest stable version.
+- The "Versions" section of the [agent prompt](#agent-prompt) tells the agent to name the version each answer applies to.
+
+This guidance is soft. The model can skip a filter or choose the wrong value. Check real conversations after every change.
+
+### Choose a workaround
+
+- **Filter in the request with `@docsearch/docusaurus-adapter`** when you can use that adapter. Set `askAi.indices` and the filters follow the page.
+- **Filter in the request with fixed values** when answers must match one language and version, and fixed values work for your site.
+- **Guide the agent** when the version or language should follow the user's question, or when you can't change the agent's search tool.
+- Don't use both on the same attribute. Remove the index description rule for any attribute you filter in the request.
+
 ## Test your agent
 
 Keep a list of 15 to 20 real questions and run them after every change to the prompts, the index description, or the search tool. Include:
@@ -233,6 +326,7 @@ Keep a list of 15 to 20 real questions and run them after every change to the pr
 - A how-to question that needs several steps
 - A question about a specific version
 - A question in each of your site's languages
+- A question asked from a page in a non-default locale or an older docs version. Check that the cited links match that locale and version.
 - A question the docs only partly answer
 - A question the docs don't answer
 - An off-topic question
@@ -241,3 +335,5 @@ Then review real conversations. When the agent says it couldn't find something t
 
 [1]: /docs/agent-studio/docusaurus/markdown-index
 [2]: /docs/agent-studio/dynamic-indices#set-request-wide-search-parameters
+[3]: /docs/agent-studio/dynamic-indices
+[4]: /docs/packages/docusaurus-adapter/configuration-reference#contextual-search
