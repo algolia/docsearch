@@ -28,7 +28,6 @@ import type {
 } from '@docsearch/react';
 import { SidepanelButton } from '@docsearch/sidepanel/button';
 import type { Sidepanel as SidepanelType } from '@docsearch/sidepanel/sidepanel';
-import ExecutionEnvironment from '@docusaurus/ExecutionEnvironment';
 import Head from '@docusaurus/Head';
 import Link from '@docusaurus/Link';
 import { useHistory } from '@docusaurus/router';
@@ -36,6 +35,7 @@ import { isRegexpStringMatch } from '@docusaurus/theme-common';
 import Translate from '@docusaurus/Translate';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+import useIsBrowser from '@docusaurus/useIsBrowser';
 import translations from '@theme/SearchTranslations';
 import React, {
   useCallback,
@@ -313,6 +313,7 @@ function DocSearch({
   ...props
 }: AdapterDocSearchProps) {
   const navigator = useNavigator({ externalUrlRegex });
+  const isBrowser = useIsBrowser();
   const indices = useSearchIndices({
     contextualSearch,
     indices: props.indices,
@@ -400,18 +401,16 @@ function DocSearch({
           onFocus={loadModal}
           onMouseOver={loadModal}
         />
-        {ExecutionEnvironment.canUseDOM &&
-          showSidepanelButton &&
-          sidePanelAskAi && (
-            <SidepanelButton
-              translations={{
-                buttonText: '',
-                buttonAriaLabel: 'Ask AI',
-              }}
-              variant={sidePanelOptions?.variant ?? 'inline'}
-              keyboardShortcuts={sidePanelOptions?.keyboardShortcuts}
-            />
-          )}
+        {isBrowser && showSidepanelButton && sidePanelAskAi && (
+          <SidepanelButton
+            translations={{
+              buttonText: '',
+              buttonAriaLabel: 'Ask AI',
+            }}
+            variant={sidePanelOptions?.variant ?? 'inline'}
+            keyboardShortcuts={sidePanelOptions?.keyboardShortcuts}
+          />
+        )}
       </div>
 
       {modalLoaded &&
@@ -421,7 +420,7 @@ function DocSearch({
           DocSearchModal && <DocSearchModal {...modalProps} />
         ))}
 
-      {ExecutionEnvironment.canUseDOM &&
+      {isBrowser &&
         sidePanelEnabled &&
         sidepanelLoaded &&
         sidePanelAskAi &&
