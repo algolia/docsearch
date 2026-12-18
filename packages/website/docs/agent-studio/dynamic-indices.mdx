@@ -67,6 +67,8 @@ Don't use the flat search-parameter shape from earlier DocSearch AI integrations
 
 ## Docusaurus validation
 
-The v5 Docusaurus adapter requires at least one string when you set `askAi.indices`. Contextual search merges version/language filters into `askAi.searchParameters[index].filters` for each dynamic index name.
+The v5 Docusaurus adapter requires at least one string when you set `askAi.indices`. Contextual search adds version and language filters to `askAi.searchParameters[index].filters` only for the indices listed in `askAi.indices`. When `askAi` only sets an agent ID, Ask AI requests aren't filtered by language or version.
+
+To keep answers in the visitor's language and docs version, see [Filter by language and version](/docs/agent-studio/docusaurus/agent-configuration#filter-by-language-and-version).
 
 See the [React package reference](/docs/packages/react/api-reference) and [Docusaurus adapter guide](/docs/packages/docusaurus-adapter/getting-started) for the complete types.

@@ -30,7 +30,7 @@ From `docusaurus.config.{js,mjs,ts}`, `versions.json`, and any `*_versions.json`
 - The site `title` and `url`.
 - `i18n.defaultLocale` and `i18n.locales`.
 - Each docs plugin instance (preset `docs` and any `@docusaurus/plugin-content-docs`), its `id` (`default` if unset), its versions, and its `lastVersion` and version labels. If `lastVersion` is `'current'`, `current` is the latest stable release, not the unreleased version.
-- From `themeConfig.docsearch` (or `themeConfig.algolia`): `appId`, `askAi.agentId`, and `askAi.indices`.
+- From `themeConfig.docsearch` (or `themeConfig.algolia`): `appId`, the keyword index names, `contextualSearch` (`true` when unset), `askAi.agentId`, `askAi.indices`, and `askAi.searchParameters`.
 - A support channel, such as GitHub Discussions or Discord, in the navbar or footer.
 
 From these, work out the expected attribute values:
@@ -57,7 +57,7 @@ If the index has both `lang` and `language`, use only `language` in everything y
 ## 4. Read the agent (read-only)
 
 1. Save the full agent to an owner-only backup file outside the repository, without printing it (`algolia agentstudio agents get {AGENT_ID} --application-id {APP_ID} -o json > {BACKUP_FILE}`, or REST `GET /agent-studio/1/agents/{AGENT_ID}`). Record its `updatedAt` value, if present.
-2. Note the agent's `status`, `config.enableAlgoliaMcp`, the `algolia_search_index` tool, the index entry for the Markdown index, and every other tool.
+2. Note the agent's `status`, `config.enableAlgoliaMcp`, the `algolia_search_index` tool with its `mode`, `allowUnlistedIndices`, and index list, the index entry for the Markdown index, and every other tool.
 3. If `config.enableAlgoliaMcp` isn't `true`, tell me that `searchControls` only take effect when Algolia MCP is enabled for the application, and ask whether to continue.
 
 ## 5. Draft the changes (checkpoint)
@@ -94,9 +94,13 @@ Draft these values from the templates at the end of these instructions:
   - Drop `language` from `facets` and `attributesToRetrieve` for a single-locale site, and `version` from `facets` for unversioned docs.
   - Keep any other `searchControls` keys already on the entry, such as `page`, `responseFields`, `distinct`, and `custom`, and tell me if they conflict.
 
+Language and version filters: Docusaurus `contextualSearch` filters don't currently reach Agent Studio when `askAi` only sets an agent ID, so Ask AI requests carry no language or version filter. The Markdown index is already filtered if `askAi.searchParameters` filters it on `language` and `docusaurus_tag`, or if the site uses `themeConfig.docsearch` with `contextualSearch` on and lists it in `askAi.indices`. If the site has more than one locale or docs version and neither applies, tell me and ask which workaround I want:
+- **Guide the agent (default):** keep the filtering rules in the index description. The model applies them, but nothing enforces them.
+- **Filter in the request:** if the site uses `themeConfig.docsearch` (`@docsearch/docusaurus-adapter`) with `contextualSearch` on, show me a snippet that only adds the Markdown index to `askAi.indices`: the adapter then adds the contextual filters for the current page, so no fixed `filters` or release updates are needed. Otherwise (`themeConfig.algolia`), show me a `themeConfig` snippet that adds the Markdown index to `askAi.indices` and sets `askAi.searchParameters.{INDEX}.filters` to `language:${process.env.DOCUSAURUS_CURRENT_LOCALE ?? '<defaultLocale>'} AND (docusaurus_tag:default OR docusaurus_tag:docs-<pluginId>-<latest stable version>)`. Don't edit the file: I apply it. Tell me the version must be updated with each release, and that the filter doesn't follow the page the visitor is on. Remove the index description rules for every attribute the request filters, so the agent doesn't add a conflicting filter. If the `algolia_search_index` tool's `mode` isn't `dynamic`, propose setting it to `dynamic` (and `allowUnlistedIndices: true` if its index list is empty) as a separate change that I approve on its own.
+
 Write the patch to an owner-only temporary file outside the repository with `systemPrompt`, `instructions`, and `tools`:
 - `tools` replaces the whole list. Include every tool from the backup and change only the Markdown index entry.
-- Keep each tool's `name`, `mode`, and `allowUnlistedIndices`.
+- Keep each tool's `name`, `mode`, and `allowUnlistedIndices`, unless I approved the `mode` change above.
 - Leave `enhancedDescription` as it is. The server regenerates it.
 
 Show me the current and proposed value of each field side by side, with secret values redacted. Start with the target, so I can check it: the Algolia application ID, the agent ID and name, and the index name. If the agent's `status` is `published`, warn me that changes go live as soon as you apply them. If `update` supports `--dry-run`, run it, and redact its output. Then wait for my approval of this exact target and patch.
@@ -122,6 +126,7 @@ From the docs in this repository, write 15 to 20 test questions that I can run i
 - A multi-step how-to.
 - A version-specific question.
 - One question in each locale.
+- A question to ask from a page in a non-default locale or an older docs version, to check that the cited links match it.
 - A question the docs only partly answer.
 - A question the docs don't answer.
 - An off-topic question.

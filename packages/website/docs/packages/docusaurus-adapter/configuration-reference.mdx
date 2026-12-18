@@ -196,7 +196,7 @@ The modal queries every index in array order. The search page queries only the f
 
 Keep `contextualSearch: true` to limit results to the current locale and Docusaurus docs versions. The adapter merges these conditions into each index's `facetFilters` instead of replacing your filters.
 
-Contextual search also applies to Ask AI when you set `askAi.indices`. The adapter merges version and language filters into `askAi.searchParameters[index].filters` for each dynamic index name.
+For Ask AI, contextual search applies only to the indices listed in `askAi.indices`. The adapter converts the language and version filters to a `filters` string and combines it with `askAi.searchParameters[index].filters` for each listed index. When `askAi` only sets `agentId`, Ask AI requests aren't filtered by language or version. See [Filter by language and version](/docs/agent-studio/docusaurus/agent-configuration#filter-by-language-and-version).
 
 Set `contextualSearch: false` when your records don't contain Docusaurus `language` and `docusaurus_tag` attributes:
 
@@ -284,7 +284,7 @@ Create an assistant by following [Get started with Agent Studio](/docs/agent-stu
 
 ```js title="docusaurus.config.mjs"
 askAi: {
-  assistantId: 'YOUR_ASSISTANT_ID',
+  agentId: 'YOUR_AGENT_ID',
   suggestedQuestions: true,
   searchParameters: {
     docs: {
@@ -304,11 +304,11 @@ askAi: {
 },
 ```
 
-### `assistantId`
+### `agentId`
 
 > `type: string` | **required**
 
-Agent Studio assistant ID.
+Agent Studio agent ID.
 
 ### `suggestedQuestions`
 
@@ -326,11 +326,11 @@ Search parameters keyed by index name. Root `askAi.searchParameters` supports `f
 
 > `type: string[]` | **optional**
 
-Index names available to Agent Studio search tools. See [dynamic indices][1].
+Index names available to Agent Studio search tools. See [dynamic indices][1]. Contextual search filters apply to these indices. See [Filter by language and version](/docs/agent-studio/docusaurus/agent-configuration#filter-by-language-and-version).
 
 ```js title="docusaurus.config.mjs"
 askAi: {
-  agentId: 'YOUR_ASSISTANT_ID',
+  agentId: 'YOUR_AGENT_ID',
   indices: ['docs_markdown'],
   searchParameters: {
     docs_markdown: {
@@ -476,7 +476,7 @@ export default function SearchBar(props: DocusaurusSearchBarProps) {
     <OriginalSearchBar
       {...props}
       askAi={{
-        assistantId: 'YOUR_ASSISTANT_ID',
+        agentId: 'YOUR_AGENT_ID',
         tools,
       }}
       sidePanel={{ tools }}
@@ -502,7 +502,7 @@ export default function SearchBar(props) {
     <OriginalSearchBar
       {...props}
       askAi={{
-        assistantId: 'YOUR_ASSISTANT_ID',
+        agentId: 'YOUR_AGENT_ID',
         tools,
       }}
       sidePanel={{ tools }}
@@ -572,7 +572,7 @@ The adapter reports dedicated errors for removed or unsupported v4 options. Use 
 
 `themeConfig.docsearch.searchPagePath` was removed. Use `themeConfig.docsearch.searchPage` instead.
 
-`themeConfig.docsearch.askAi` must be an object with `assistantId`.
+`themeConfig.docsearch.askAi` must be an object with `agentId`.
 
 `themeConfig.docsearch.askAi.agentStudio` was removed. The adapter now only supports Agent Studio.
 
