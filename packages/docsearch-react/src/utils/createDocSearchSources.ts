@@ -245,9 +245,17 @@ export async function buildQuerySources({
       }),
     });
 
+    setContext({
+      nbHits: results.reduce(
+        (total, res) =>
+          total + ((res as SearchResponse<DocSearchHit>).nbHits ?? 0),
+        0
+      ),
+    });
+
     return results.flatMap((res) => {
       const result = res as SearchResponse<DocSearchHit>;
-      const { hits, nbHits } = result;
+      const { hits } = result;
       const transformedHits = transformItems(hits);
       const sources = groupBy<DocSearchHit>(
         transformedHits,
@@ -264,13 +272,6 @@ export async function buildQuerySources({
             ...(sourcesState.context.searchSuggestions ?? []),
             ...Object.keys(sources),
           },
-        });
-      }
-
-      if (nbHits) {
-        const currentNbHits = sourcesState.context.nbHits as number | undefined;
-        setContext({
-          nbHits: (currentNbHits ?? 0) + nbHits,
         });
       }
 

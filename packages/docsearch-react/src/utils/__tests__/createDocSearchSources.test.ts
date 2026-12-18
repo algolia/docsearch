@@ -154,6 +154,29 @@ describe('buildQuerySources', () => {
     );
   });
 
+  it('sets nbHits to the count of the current query', async () => {
+    const search = vi.fn().mockResolvedValue({
+      results: [{ index: 'docs', nbHits: 821, hits: [] }],
+    });
+    const setContext = vi.fn();
+
+    await buildQuerySources({
+      query: 'in',
+      // nbHits of the previous query, `i`
+      state: { context: { searchSuggestions: [], nbHits: 1044 } },
+      setContext,
+      setStatus: vi.fn(),
+      searchClient: { search } as unknown as SearchClient,
+      indexes: [{ name: 'docs' }],
+      insights: false,
+      saveRecentSearch: vi.fn(),
+      onClose: vi.fn(),
+      facetSelections: { current: {} },
+    });
+
+    expect(setContext).toHaveBeenCalledWith({ nbHits: 821 });
+  });
+
   it('applies facet selections as facetFilters on every index request', async () => {
     const search = vi.fn().mockResolvedValue({
       results: [
