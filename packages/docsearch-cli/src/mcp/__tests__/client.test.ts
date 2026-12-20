@@ -93,4 +93,85 @@ describe('callDocSearchTool', () => {
 
     expect(mocks.close).toHaveBeenCalledOnce();
   });
+
+  it('paginates listTools until the requested tool is found', async () => {
+    mocks.listTools
+      .mockResolvedValueOnce({
+        nextCursor: 'page-2',
+        tools: [{ name: 'other_tool' }],
+      })
+      .mockResolvedValueOnce({
+        nextCursor: 'page-3',
+        tools: [{ name: 'algolia_docsearch_resolve_docset' }],
+      });
+
+    await callDocSearchTool({
+      endpoint: 'https://example.com/mcp',
+      toolArguments: { query: 'Next.js' },
+      toolName: 'algolia_docsearch_resolve_docset',
+    });
+
+    expect(mocks.listTools).toHaveBeenCalledTimes(2);
+    expect(mocks.listTools).toHaveBeenNthCalledWith(1, undefined, {
+      timeout: 30_000,
+    });
+    expect(mocks.listTools).toHaveBeenNthCalledWith(
+      2,
+      { cursor: 'page-2' },
+      { timeout: 30_000 }
+    );
+    expect(mocks.callTool).toHaveBeenCalledOnce();
+    expect(mocks.close).toHaveBeenCalledOnce();
+  });
+
+  it('throws when the tool is not found across paginated listTools results', async () => {
+    mocks.listTools
+      .mockResolvedValueOnce({
+        nextCursor: 'page-2',
+        tools: [{ name: 'other_tool_1' }],
+      })
+      .mockResolvedValueOnce({
+        tools: [{ name: 'other_tool_2' }],
+      });
+
+    await expect(
+      callDocSearchTool({
+        endpoint: 'https://example.com/mcp',
+        toolArguments: {},
+        toolName: 'algolia_docsearch_resolve_docset',
+      })
+    ).rejects.toThrow(
+      'DocSearch MCP tool "algolia_docsearch_resolve_docset" is not available at https://example.com/mcp.'
+    );
+
+    expect(mocks.listTools).toHaveBeenCalledTimes(2);
+    expect(mocks.callTool).not.toHaveBeenCalled();
+    expect(mocks.close).toHaveBeenCalledOnce();
+  });
+
+  it('stops paginating if the server repeats a cursor', async () => {
+    mocks.listTools
+      .mockResolvedValueOnce({
+        nextCursor: 'page-2',
+        tools: [{ name: 'other_tool_1' }],
+      })
+      .mockResolvedValueOnce({
+        nextCursor: 'page-2',
+        tools: [{ name: 'other_tool_2' }],
+      });
+
+    await expect(
+      callDocSearchTool({
+        endpoint: 'https://example.com/mcp',
+        toolArguments: {},
+        toolName: 'algolia_docsearch_resolve_docset',
+      })
+    ).rejects.toThrow(
+      'DocSearch MCP tool "algolia_docsearch_resolve_docset" is not available at https://example.com/mcp.'
+    );
+
+    expect(mocks.listTools).toHaveBeenCalledTimes(2);
+    expect(mocks.callTool).not.toHaveBeenCalled();
+    expect(mocks.close).toHaveBeenCalledOnce();
+  });
 });

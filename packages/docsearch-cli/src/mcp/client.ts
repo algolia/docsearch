@@ -29,10 +29,31 @@ export async function callDocSearchTool({
   try {
     await client.connect(transport);
 
-    const { tools } = await client.listTools(undefined, {
-      timeout: MCP_REQUEST_TIMEOUT_MS,
-    });
-    if (!tools.some((tool) => tool.name === toolName)) {
+    let cursor: string | undefined;
+    const seenCursors = new Set<string>();
+    let hasTool = false;
+
+    do {
+      const { nextCursor, tools } = await client.listTools(
+        cursor ? { cursor } : undefined,
+        {
+          timeout: MCP_REQUEST_TIMEOUT_MS,
+        }
+      );
+
+      if (tools.some((tool) => tool.name === toolName)) {
+        hasTool = true;
+        break;
+      }
+
+      if (!nextCursor || seenCursors.has(nextCursor)) {
+        break;
+      }
+      seenCursors.add(nextCursor);
+      cursor = nextCursor;
+    } while (cursor);
+
+    if (!hasTool) {
       throw new Error(
         `DocSearch MCP tool "${toolName}" is not available at ${endpoint}.`
       );
