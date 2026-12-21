@@ -122,6 +122,14 @@ describe('validateOptions', () => {
     expect(() =>
       validateOptions(withAskAi({ agentId: 'a', memory: { userToken: 'jwt' } }))
     ).toThrow('askAi');
+    expect(() =>
+      validateOptions(
+        withAskAi({
+          agentId: 'a',
+          searchParameters: { docs: { distinct: 'url' } },
+        })
+      )
+    ).toThrow('askAi');
   });
 
   it('accepts JSON-safe DocSearch props', () => {

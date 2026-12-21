@@ -17,7 +17,7 @@ export interface AskAiSearchParameters {
   filters?: string;
   attributesToRetrieve?: string[];
   restrictSearchableAttributes?: string[];
-  distinct?: boolean | number | string;
+  distinct?: boolean | number;
 }
 
 export type AgentStudioSearchParameters = Record<string, AskAiSearchParameters>;
