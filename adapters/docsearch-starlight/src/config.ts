@@ -39,7 +39,7 @@ const askAiSchema = z.union([
           filters: z.string().optional(),
           attributesToRetrieve: z.array(z.string()).optional(),
           restrictSearchableAttributes: z.array(z.string()).optional(),
-          distinct: z.union([z.boolean(), z.number(), z.string()]).optional(),
+          distinct: z.union([z.boolean(), z.number()]).optional(),
         })
       )
       .optional(),
