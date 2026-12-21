@@ -51,6 +51,7 @@ export type AskAiScreenTranslations = Partial<
     feedbackDetailsPlaceholder: string;
     feedbackDisclaimerText: string;
     feedbackSubmitButtonText: string;
+    feedbackCancelButtonText: string;
     feedbackCloseButtonTitle: string;
     feedbackTagIncorrect: string;
     feedbackTagNotWhatIAsked: string;

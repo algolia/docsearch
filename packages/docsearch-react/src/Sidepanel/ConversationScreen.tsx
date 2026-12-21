@@ -56,6 +56,8 @@ export type ConversationScreenTranslations = Partial<
     feedbackDisclaimerText: string;
     /** Submit button text for the negative feedback note panel. */
     feedbackSubmitButtonText: string;
+    /** Cancel button text for the negative feedback note panel. */
+    feedbackCancelButtonText: string;
     /** Accessible title for the negative feedback note panel close button. */
     feedbackCloseButtonTitle: string;
     /** Reason chip labels for the negative feedback note panel. */
