@@ -29,6 +29,19 @@ describe('sanitizeUrl', () => {
     );
   });
 
+  it('keeps the percent-encoding and spaces of allowed URLs', () => {
+    const urls = [
+      'https://docs.example.com/My%20Page',
+      'https://docs.example.com/search?q=100%25',
+      'https://docs.example.com/a%2Fb?next=%2Fdocs%3Fx%3D1%26y%3D2',
+      'https://docs.example.com/My Page',
+    ];
+
+    for (const url of urls) {
+      expect(sanitizeUrl(url)).toBe(url);
+    }
+  });
+
   it('allows relative paths and fragments', () => {
     expect(sanitizeUrl('/docs/api')).toBe('/docs/api');
     expect(sanitizeUrl('#section')).toBe('#section');
