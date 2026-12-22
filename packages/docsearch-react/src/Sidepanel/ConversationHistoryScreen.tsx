@@ -5,6 +5,7 @@ import type { JSX } from 'react';
 import { CloseIcon, RecentIcon } from '../icons';
 import type { StoredSearchPlugin } from '../stored-searches';
 import type { StoredAskAiState } from '../types';
+import { decodeHtmlEntities } from '../utils/decodeHtmlEntities';
 
 type ConversationHistoryScreenProps = {
   conversations: StoredSearchPlugin<StoredAskAiState>;
@@ -46,7 +47,7 @@ export const ConversationHistoryScreen = ({
 
                 <div className="DocSearch-Sidepanel-RecentConversation-content">
                   <span className="DocSearch-Sidepanel-RecentConversation-title">
-                    {item.hierarchy.lvl1}
+                    {decodeHtmlEntities(item.hierarchy.lvl1 || '')}
                   </span>
                 </div>
 
