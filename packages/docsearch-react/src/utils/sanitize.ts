@@ -77,7 +77,9 @@ export function sanitizeUrl(url: string | null | undefined): string {
       parsed.protocol === 'https:' ||
       parsed.protocol === 'mailto:'
     ) {
-      return normalized;
+      // `normalized` is only for checking the scheme: returning it would decode
+      // the URL and drop its spaces.
+      return trimmed;
     }
   } catch {
     return '';
