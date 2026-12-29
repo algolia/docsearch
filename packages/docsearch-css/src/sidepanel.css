@@ -95,6 +95,11 @@
   line-height: normal;
 }
 
+.DocSearch-SidepanelButton.inline:focus-visible {
+  outline: 2px solid var(--docsearch-focus-color, currentcolor);
+  outline-offset: 2px;
+}
+
 .DocSearch-SidepanelButton.inline:hover {
   border-color: var(--docsearch-sidepanel-accent);
 }
