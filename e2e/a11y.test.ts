@@ -25,6 +25,31 @@ const getAccessibleNames = async (
   }
 };
 
+// The documentation site's own focus styles can hide regressions in the package.
+for (const { name, className, sheet } of [
+  { name: 'Search', className: 'DocSearch DocSearch-Button', sheet: 'style' },
+  {
+    name: 'Ask AI',
+    className: 'DocSearch-SidepanelButton inline',
+    sheet: 'sidepanel',
+  },
+]) {
+  test(`${name} button shows keyboard focus with only DocSearch styles`, async ({
+    page,
+  }) => {
+    await page.setContent(`<button class="${className}">${name}</button>`);
+    await page.addStyleTag({
+      path: `packages/docsearch-css/dist/${sheet}.css`,
+    });
+
+    await page.keyboard.press('Tab');
+    const button = page.getByRole('button', { name });
+    await expect(button).toBeFocused();
+    await expect(button).not.toHaveCSS('outline-style', 'none');
+    await expect(button).not.toHaveCSS('outline-width', '0px');
+  });
+}
+
 test.describe('a11y > Modal', () => {
   test.beforeEach(async ({ docSearch }) => {
     await docSearch.goto();

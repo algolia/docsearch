@@ -14,6 +14,11 @@
   font-family: var(--docsearch-font-family);
 }
 
+.DocSearch-Button:focus-visible {
+  outline: 2px solid var(--docsearch-focus-color, currentcolor);
+  outline-offset: 2px;
+}
+
 .DocSearch-Button-Container {
   height: 100%;
   align-items: center;
