@@ -209,6 +209,7 @@ export function DocSearchAskAiModal({
   const [stoppedStream, setStoppedStream] = React.useState(false);
 
   const {
+    chat,
     chatId,
     messages,
     status,
@@ -229,13 +230,18 @@ export function DocSearchAskAiModal({
     indices: askAiConfig?.indices,
   });
 
-  const prevStatus = React.useRef(status);
+  const prevChat = React.useRef({ chat, status });
   React.useEffect(() => {
     if (disableUserPersonalization) {
       return;
     }
-    // if we just transitioned from "streaming" → "ready", persist
-    if (prevStatus.current === 'streaming' && status === 'ready') {
+    // if this chat just transitioned from "streaming" → "ready", persist.
+    // A new or restored chat that replaces a streaming one is also "ready".
+    if (
+      prevChat.current.chat === chat &&
+      prevChat.current.status === 'streaming' &&
+      status === 'ready'
+    ) {
       // if we stopped the stream, store it on the most recent message
       if (stoppedStream && messages.at(-1)) {
         messages.at(-1)!.metadata = {
@@ -249,13 +255,14 @@ export function DocSearchAskAiModal({
         }
       }
     }
-    prevStatus.current = status;
+    prevChat.current = { chat, status };
   }, [
     status,
     messages,
     conversations,
     disableUserPersonalization,
     stoppedStream,
+    chat,
     chatId,
   ]);
 

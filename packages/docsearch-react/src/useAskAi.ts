@@ -36,6 +36,8 @@ type UseAskAiParams = {
 };
 
 type UseAskAiReturn = {
+  // A restored conversation gets a new `chat`, but keeps its `chatId`.
+  chat: Chat<AIMessage>;
   chatId: string;
   messages: AIMessage[];
   status: UseChat['status'];
@@ -311,6 +313,7 @@ export const useAskAi: UseAskAi = ({
   );
 
   return {
+    chat: chatInstance,
     chatId: chatInstance.id,
     messages,
     sendMessage: sendMessageSafe,

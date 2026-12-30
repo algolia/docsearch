@@ -14,6 +14,7 @@ import { DocSearchAskAiModal } from '../DocSearchAskAiModal';
 import type { StoredAskAiState } from '../types';
 
 const mocks = vi.hoisted(() => ({
+  addConversation: vi.fn(),
   restoreConversation: vi.fn(),
   startNewConversation: vi.fn(),
   useAskAi: vi.fn(),
@@ -24,18 +25,26 @@ vi.mock('../useAskAi', () => ({
 }));
 
 describe('DocSearchAskAiModal', () => {
+  let chat = { id: 'chat-id' };
   let messages: UIMessage[] = [];
+  let status = 'ready';
   let storedConversations: StoredAskAiState[] = [];
 
   beforeEach(() => {
+    chat = { id: 'chat-id' };
     messages = [];
+    status = 'ready';
     storedConversations = [];
     mocks.restoreConversation.mockReset();
     mocks.startNewConversation.mockReset();
     mocks.useAskAi.mockImplementation(() => ({
       askAiError: undefined,
-      chatId: 'chat-id',
-      conversations: { add: vi.fn(), getAll: () => storedConversations },
+      chat,
+      chatId: chat.id,
+      conversations: {
+        add: mocks.addConversation,
+        getAll: () => storedConversations,
+      },
       exchanges: [],
       isStreaming: false,
       messages,
@@ -44,7 +53,7 @@ describe('DocSearchAskAiModal', () => {
       sendMessage: vi.fn(),
       setMessages: vi.fn(),
       startNewConversation: mocks.startNewConversation,
-      status: 'ready',
+      status,
       stopAskAiStreaming: vi.fn(),
     }));
   });
@@ -217,5 +226,52 @@ describe('DocSearchAskAiModal', () => {
     expect(
       fireEvent.mouseDown(document.querySelector('.DocSearch-Dropdown')!)
     ).toBe(true);
+  });
+
+  it('saves a conversation once its answer is complete', () => {
+    const props = createProps();
+    messages = [
+      {
+        id: 'message-id',
+        parts: [{ text: 'Question', type: 'text' }],
+        role: 'user',
+      },
+    ];
+    status = 'streaming';
+    const { rerender } = render(
+      <DocSearchAskAiModal {...props} isAskAiActive={true} />
+    );
+    expect(mocks.addConversation).not.toHaveBeenCalled();
+
+    status = 'ready';
+    rerender(<DocSearchAskAiModal {...props} isAskAiActive={true} />);
+
+    expect(mocks.addConversation).toHaveBeenCalledTimes(1);
+    expect(mocks.addConversation).toHaveBeenCalledWith(
+      expect.objectContaining({ chatId: 'chat-id', query: 'Question' })
+    );
+  });
+
+  it('does not save anything when a new chat replaces a streaming one', () => {
+    const props = createProps();
+    messages = [
+      {
+        id: 'message-id',
+        parts: [{ text: 'Question', type: 'text' }],
+        role: 'user',
+      },
+    ];
+    status = 'streaming';
+    const { rerender } = render(
+      <DocSearchAskAiModal {...props} isAskAiActive={true} />
+    );
+
+    chat = { id: 'new-chat-id' };
+    messages = [];
+    status = 'ready';
+    rerender(<DocSearchAskAiModal {...props} isAskAiActive={false} />);
+
+    expect(document.querySelector('.DocSearch-Modal')).toBeInTheDocument();
+    expect(mocks.addConversation).not.toHaveBeenCalled();
   });
 });

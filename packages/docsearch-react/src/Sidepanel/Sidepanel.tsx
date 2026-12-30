@@ -199,6 +199,7 @@ function SidepanelInner(
   const searchClient = useSearchClient(appId, apiKey, setSidepanelSearchClient);
 
   const {
+    chat,
     chatId,
     status,
     sendMessage,
@@ -227,7 +228,7 @@ function SidepanelInner(
     searchClient,
   });
 
-  const prevStatus = React.useRef(status);
+  const prevChat = React.useRef({ chat, status });
   const showPromptBlockingError =
     sidepanelState === 'conversation' &&
     status === 'error' &&
@@ -314,7 +315,13 @@ function SidepanelInner(
   );
 
   React.useEffect(() => {
-    if (prevStatus.current === 'streaming' && status === 'ready') {
+    // if this chat just transitioned from "streaming" → "ready", persist.
+    // A new or restored chat that replaces a streaming one is also "ready".
+    if (
+      prevChat.current.chat === chat &&
+      prevChat.current.status === 'streaming' &&
+      status === 'ready'
+    ) {
       if (stoppedStreaming && messages.at(-1)) {
         messages.at(-1)!.metadata = {
           stopped: true,
@@ -328,8 +335,8 @@ function SidepanelInner(
       }
     }
 
-    prevStatus.current = status;
-  }, [conversations, status, messages, stoppedStreaming, chatId]);
+    prevChat.current = { chat, status };
+  }, [conversations, status, messages, stoppedStreaming, chat, chatId]);
 
   React.useEffect(() => {
     function setFullViewportHeight(): void {
