@@ -25,13 +25,13 @@ vi.mock('../useAskAi', () => ({
 }));
 
 describe('DocSearchAskAiModal', () => {
-  let chatId = 'chat-id';
+  let chat = { id: 'chat-id' };
   let messages: UIMessage[] = [];
   let status = 'ready';
   let storedConversations: StoredAskAiState[] = [];
 
   beforeEach(() => {
-    chatId = 'chat-id';
+    chat = { id: 'chat-id' };
     messages = [];
     status = 'ready';
     storedConversations = [];
@@ -39,7 +39,8 @@ describe('DocSearchAskAiModal', () => {
     mocks.startNewConversation.mockReset();
     mocks.useAskAi.mockImplementation(() => ({
       askAiError: undefined,
-      chatId,
+      chat,
+      chatId: chat.id,
       conversations: {
         add: mocks.addConversation,
         getAll: () => storedConversations,
@@ -265,7 +266,7 @@ describe('DocSearchAskAiModal', () => {
       <DocSearchAskAiModal {...props} isAskAiActive={true} />
     );
 
-    chatId = 'new-chat-id';
+    chat = { id: 'new-chat-id' };
     messages = [];
     status = 'ready';
     rerender(<DocSearchAskAiModal {...props} isAskAiActive={false} />);
